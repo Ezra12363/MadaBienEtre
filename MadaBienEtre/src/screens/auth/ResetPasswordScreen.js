@@ -92,6 +92,27 @@ const ResetPasswordScreen = ({
 
 
   // ==========================================================
+  // INITIAL ANIMATION
+  // ----------------------------------------------------------
+  // ⚠️ fadeAnim démarre à 0 (opacity: 0). Sans cette animation vers 1,
+  // tout le panneau de droite (formulaire) restait INVISIBLE : fond
+  // blanc vide sur le web, écran vide sur mobile.
+  // ==========================================================
+
+  useEffect(() => {
+    const animation = Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 600,
+      useNativeDriver: Platform.OS !== 'web',
+    });
+
+    animation.start();
+
+    return () => animation.stop();
+  }, [fadeAnim]);
+
+
+  // ==========================================================
   // RESPONSIVE
   // ==========================================================
 
