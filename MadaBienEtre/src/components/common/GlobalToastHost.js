@@ -3,15 +3,16 @@
 // Affiche les toasts émis par utils/toast.js.
 // À monter UNE seule fois, tout en haut de l'app (App.js).
 //
-//  - WEB uniquement : même position (haut, centré) et même design sur toutes
-//    les pages. La couleur dépend de l'action :
+//  - Même design sur toutes les pages. La couleur dépend de l'action :
 //        success -> vert      error / delete -> rouge
 //        warning -> orange    info           -> bleu
-//  - Android / iOS : ne rend rien (aucun toast sur l'application mobile).
+//  - WEB : en haut, centré (inchangé).
+//  - Android / iOS : même toast, placé sous la barre d'état (zone sûre).
 // ============================================================================
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { subscribeToast, TOAST_ENABLED } from '../../utils/toast';
 import { typography } from '../../theme';
@@ -27,6 +28,7 @@ export const TOAST_THEME = {
 const DURATION = { error: 5500, delete: 4000, warning: 5000, success: 3800, info: 4000 };
 
 const GlobalToastHost = () => {
+  const insets = useSafeAreaInsets();
   const [toast, setToast] = useState(null);
   const anim = useRef(new Animated.Value(0)).current;
   const timer = useRef(null);
@@ -51,8 +53,7 @@ const GlobalToastHost = () => {
     };
   }, [anim, hide]);
 
-  // Application Android / iOS : aucun toast
-  if (Platform.OS !== 'web' || !toast) return null;
+  if (!toast) return null;
   const look = TOAST_THEME[toast.type] || TOAST_THEME.info;
 
   return (
@@ -60,6 +61,8 @@ const GlobalToastHost = () => {
       pointerEvents="box-none"
       style={[
         styles.wrap,
+        // Android / iOS : sous la barre d'état ; web : position d'origine (top: 16)
+        Platform.OS !== 'web' && { position: 'absolute', top: insets.top + 8, elevation: 50 },
         {
           opacity: anim,
           transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [-20, 0] }) }],

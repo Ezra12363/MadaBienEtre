@@ -1,6 +1,6 @@
 // src/utils/toast.js
 // ============================================================================
-// TOAST GLOBAL — un seul système pour toute l'application WEB.
+// TOAST GLOBAL — un seul système pour toute l'application (web + Android / iOS).
 //
 //   showToast(type, titre, message?, duree?)
 //       type : 'success' (vert) | 'error' (rouge) | 'delete' (rouge, corbeille)
@@ -18,12 +18,12 @@
 // RÈGLES
 //   - Web     : toast identique sur TOUTES les pages (même position, même design,
 //               couleur selon l'action : supprimer = rouge, succès = vert …).
-//   - Android / iOS : AUCUN toast n'est affiché (showToast ne fait rien) et
-//               Alert.alert n'est pas modifié.
+//   - Android / iOS : le MÊME toast s'affiche (sous la barre d'état) pour chaque
+//               action ; Alert.alert (confirmations natives) n'est pas modifié.
 // ============================================================================
 import { Alert, Platform } from 'react-native';
 
-export const TOAST_ENABLED = Platform.OS === 'web';
+export const TOAST_ENABLED = true; // web + Android + iOS
 
 const listeners = new Set();
 
@@ -56,7 +56,6 @@ const normalizeType = (type, text) => {
 };
 
 export const showToast = (type, title, message, duration) => {
-  if (!TOAST_ENABLED) return; // pas de toast sur l'application Android / iOS
   const t = title == null ? '' : String(title);
   const m = message == null ? '' : String(message);
   if (!t && !m) return;
@@ -101,7 +100,7 @@ export const toastAdapters = {
 };
 
 // ---------------------------------------------------------------------------
-// Remplacement de window.alert / Alert.alert (web uniquement)
+// Remplacement de window.alert / Alert.alert (web uniquement ; Android / iOS inchangés)
 // ---------------------------------------------------------------------------
 const OK_LABELS = /^(ok|oui|fermer|compris|d'accord|continuer|close|got it)$/i;
 
@@ -111,8 +110,8 @@ export const installGlobalAlertOverrides = () => {
   if (installed) return;
   installed = true;
 
-  // Android / iOS : on ne touche à rien.
-  if (!TOAST_ENABLED || typeof window === 'undefined') return;
+  // Android / iOS : on ne touche ni à window.alert ni à Alert.alert (Alert natif conservé).
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
 
   // 1) window.alert du navigateur -> toast
   window.alert = (msg) =>
