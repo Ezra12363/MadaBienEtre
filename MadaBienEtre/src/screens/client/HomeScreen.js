@@ -30,6 +30,8 @@ import {
 } from '@expo/vector-icons';
 
 import { LinearGradient } from 'expo-linear-gradient';
+import HeroBanner from '../../components/common/HeroBanner';
+import { HERO_IMAGES_CLIENT } from '../../constants/heroImages';
 import * as Animatable from 'react-native-animatable';
 
 import { useAuth } from '../../context/AuthContext';
@@ -1413,126 +1415,44 @@ const HomeScreen = ({ navigation }) => {
           duration={550}
           style={styles.heroWrapper}
         >
-          <LinearGradient
-            colors={['#2E8B57', '#4FA06F', '#6DB88A']}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={[
-              styles.heroCard,
-              isWide && styles.heroCardWide,
+          <HeroBanner
+            greeting={greeting}
+            name={displayName}
+            badge="Espace client"
+            images={HERO_IMAGES_CLIENT}
+            description="Prenez soin de vous. Trouvez un professionnel adapté à vos besoins, directement chez vous."
+            cta={{
+              title: 'Trouver mon massage',
+              subtitle: 'Thérapeutes disponibles près de vous',
+              icon: 'search',
+              onPress: () =>
+                navigate(
+                  'SearchMassage',
+                  undefined,
+                  'Recherche de thérapeutes disponibles'
+                ),
+            }}
+            stats={[
+              {
+                key: 'total',
+                icon: 'calendar-outline',
+                value: clientStats?.bookings?.total ?? 0,
+                label: 'Réservations',
+              },
+              {
+                key: 'upcoming',
+                icon: 'time-outline',
+                value: clientStats?.bookings?.upcoming ?? 0,
+                label: 'À venir',
+              },
+              {
+                key: 'spent',
+                icon: 'wallet-outline',
+                value: shortAr(clientStats?.spending?.month),
+                label: 'Dépensé ce mois (Ar)',
+              },
             ]}
-          >
-            <View style={styles.heroCircleOne} />
-            <View style={styles.heroCircleTwo} />
-
-            <View style={[styles.heroTop, isWide && { flex: 1 }]}>
-              <View style={styles.heroTextContainer}>
-                <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.heroGreeting]}>
-                  {greeting},
-                </Text>
-
-                <View style={styles.heroNameRow}>
-                  <Text
-                    numberOfLines={1}
-                    style={[{ fontFamily: typography.fontFamily.regular }, styles.heroName]}
-                  >
-                    {displayName}
-                  </Text>
-
-                  <View style={styles.heroPill}>
-                    <View style={styles.heroPillDot} />
-                    <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.heroPillText]}>
-                      Espace client
-                    </Text>
-                  </View>
-                </View>
-
-                <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.heroDescription]}>
-                  Prenez soin de vous. Trouvez un professionnel
-                  adapté à vos besoins.
-                </Text>
-              </View>
-            </View>
-
-            <View
-              style={[
-                styles.heroStatsRow,
-                isWide && styles.heroStatsRowWide,
-              ]}
-            >
-              <View style={styles.heroStat}>
-                <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.heroStatValue]}>
-                  {clientStats?.bookings?.total ?? 0}
-                </Text>
-                <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.heroStatLabel]}>
-                  Réservations
-                </Text>
-              </View>
-
-              <View style={styles.heroStatDivider} />
-
-              <View style={styles.heroStat}>
-                <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.heroStatValue]}>
-                  {clientStats?.bookings?.upcoming ?? 0}
-                </Text>
-                <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.heroStatLabel]}>
-                  À venir
-                </Text>
-              </View>
-
-              <View style={styles.heroStatDivider} />
-
-              <View style={styles.heroStat}>
-                <Text
-                  style={[{ fontFamily: typography.fontFamily.regular }, styles.heroStatValue]}
-                  numberOfLines={1}
-                >
-                  {shortAr(clientStats?.spending?.month)}
-                </Text>
-                <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.heroStatLabel]}>
-                  Dépensé ce mois (Ar)
-                </Text>
-              </View>
-            </View>
-
-            {!isWide && (
-              <TouchableOpacity
-                activeOpacity={0.88}
-                onPress={() =>
-                  navigate(
-                    'SearchMassage',
-                    undefined,
-                    'Recherche de thérapeutes disponibles'
-                  )
-                }
-                style={styles.heroCTA}
-              >
-                <View style={styles.heroCTAIcon}>
-                  <Ionicons
-                    name="search"
-                    size={18}
-                    color={PRIMARY}
-                  />
-                </View>
-
-                <View style={styles.heroCTAContent}>
-                  <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.heroCTATitle]}>
-                    Trouver mon massage
-                  </Text>
-
-                  <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.heroCTASubtitle]}>
-                    Thérapeutes disponibles près de vous
-                  </Text>
-                </View>
-
-                <Ionicons
-                  name="arrow-forward"
-                  size={19}
-                  color="#FFFFFF"
-                />
-              </TouchableOpacity>
-            )}
-          </LinearGradient>
+          />
         </Reveal>
 
         {/* ====================================================

@@ -36,6 +36,8 @@ import {
 
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import HeroBanner from '../../components/common/HeroBanner';
+import { HERO_IMAGES_THERAPIST } from '../../constants/heroImages';
 import * as Animatable from 'react-native-animatable';
 
 import HideAmountsToggle from '../../components/common/HideAmountsToggle';
@@ -1000,190 +1002,87 @@ const DashboardScreen = ({ navigation }) => {
             duration={550}
             style={isWide ? styles.topSectionWide : styles.topSection}
           >
-            <LinearGradient
-              colors={[
-                '#2E8B57',
-                '#4FA06F',
-                '#6DB88A',
-              ]}
-              start={{
-                x: 0,
-                y: 0.5,
-              }}
-              end={{
-                x: 1,
-                y: 0.5,
-              }}
-              style={[
-                styles.welcomeCard,
-                isWide && styles.welcomeCardWide,
-              ]}
-            >
-              <View style={styles.welcomeDecorCircleOne} />
-              <View style={styles.welcomeDecorCircleTwo} />
-
-              <View
-                style={[
-                  styles.welcomeTopRow,
-                  isWide && styles.welcomeTopRowWide,
-                ]}
-              >
-                <View style={styles.welcomeIdentity}>
-                  <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.welcomeSmallText]}>
-                    Bonjour,
-                  </Text>
-
-                  <View style={styles.welcomeNameRow}>
-                    <Text
-                      numberOfLines={1}
-                      style={[{ fontFamily: typography.fontFamily.regular }, styles.welcomeName]}
-                    >
-                      {user?.fullname ||
-                        user?.full_name ||
-                        user?.name ||
-                        'Thérapeute'}
-                    </Text>
-
-                    {isWide && (
-                      <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={toggleOnlineStatus}
-                        disabled={togglingOnline}
-                        style={[
-                          styles.onlineToggle,
-                          styles.onlineToggleInline,
-                          {
-                            backgroundColor: isOnline
-                              ? '#FFFFFF'
-                              : 'rgba(15,23,42,0.28)',
-                          },
-                        ]}
-                        accessibilityRole="switch"
-                        accessibilityState={{ checked: isOnline }}
-                      >
-                        <View
-                          style={[
-                            styles.onlineToggleDot,
-                            {
-                              backgroundColor: isOnline
-                                ? '#22C55E'
-                                : '#CBD5E1',
-                            },
-                          ]}
-                        />
-
-                        <Text
-                          style={[{ fontFamily: typography.fontFamily.regular }, 
-                            styles.onlineToggleText,
-                            {
-                              color: isOnline
-                                ? '#2E8B57'
-                                : '#FFFFFF',
-                            },
-                          ]}
-                        >
-                          {isOnline
-                            ? 'En ligne'
-                            : 'Hors ligne'}
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-
-                  <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.welcomeDescription]}>
-                    Voici le résumé de votre activité
-                  </Text>
-                </View>
-
-                {!isWide && (
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={toggleOnlineStatus}
-                    disabled={togglingOnline}
+            <HeroBanner
+              greeting="Bonjour"
+              images={HERO_IMAGES_THERAPIST}
+              name={
+                user?.fullname ||
+                user?.full_name ||
+                user?.name ||
+                'Thérapeute'
+              }
+              description="Voici le résumé de votre activité"
+              badgeNode={
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={toggleOnlineStatus}
+                  disabled={togglingOnline}
+                  style={[
+                    styles.onlineToggle,
+                    {
+                      backgroundColor: isOnline
+                        ? '#FFFFFF'
+                        : 'rgba(15,23,42,0.45)',
+                    },
+                  ]}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: isOnline }}
+                >
+                  <View
                     style={[
-                      styles.onlineToggle,
+                      styles.onlineToggleDot,
                       {
                         backgroundColor: isOnline
-                          ? 'rgba(255,255,255,0.22)'
-                          : 'rgba(15,23,42,0.22)',
+                          ? '#22C55E'
+                          : '#CBD5E1',
                       },
                     ]}
-                    accessibilityRole="switch"
-                    accessibilityState={{ checked: isOnline }}
+                  />
+                  <Text
+                    style={[
+                      { fontFamily: typography.fontFamily.regular },
+                      styles.onlineToggleText,
+                      { color: isOnline ? '#2E8B57' : '#FFFFFF' },
+                    ]}
                   >
-                    <View
-                      style={[
-                        styles.onlineToggleDot,
-                        {
-                          backgroundColor: isOnline
-                            ? '#B7F7D1'
-                            : '#CBD5E1',
-                        },
-                      ]}
-                    />
-
-                    <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.onlineToggleText]}>
-                      {isOnline
-                        ? 'En ligne'
-                        : 'Hors ligne'}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              <View
-                style={[
-                  styles.welcomeStatsRow,
-                  isWide && styles.welcomeStatsRowWide,
-                ]}
-              >
-                <View style={styles.welcomeStat}>
-                  <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.welcomeStatValue]}>
-                    {stats.todayBookings}
-                  </Text>
-
-                  <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.welcomeStatLabel]}>
-                    Aujourd’hui
-                  </Text>
-                </View>
-
-                <View style={styles.welcomeStatDivider} />
-
-                <View style={styles.welcomeStat}>
-                  <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.welcomeStatValue]}>
-                    {stats.totalBookings}
-                  </Text>
-
-                  <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.welcomeStatLabel]}>
-                    Réservations
-                  </Text>
-                </View>
-
-                <View style={styles.welcomeStatDivider} />
-
-                <TouchableOpacity
-                  style={styles.welcomeStat}
-                  activeOpacity={0.8}
-                  onPress={() => navigation.navigate('Reviews')}
-                >
-                  <View style={styles.ratingValueRow}>
-                    <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.welcomeStatValue]}>
-                      {stats.rating}
-                    </Text>
-
-                    <Ionicons
-                      name="star"
-                      size={16}
-                      color="#FFE08A"
-                    />
-                  </View>
-
-                  <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.welcomeStatLabel]}>
-                    Note · {stats.reviews} avis
+                    {isOnline ? 'En ligne' : 'Hors ligne'}
                   </Text>
                 </TouchableOpacity>
-              </View>
-            </LinearGradient>
+              }
+              stats={[
+                {
+                  key: 'today',
+                  icon: 'today-outline',
+                  value: stats.todayBookings,
+                  label: 'Aujourd’hui',
+                },
+                {
+                  key: 'total',
+                  icon: 'calendar-outline',
+                  value: stats.totalBookings,
+                  label: 'Réservations',
+                },
+                {
+                  key: 'rating',
+                  onPress: () => navigation.navigate('Reviews'),
+                  valueNode: (
+                    <View style={styles.ratingValueRow}>
+                      <Text
+                        style={[
+                          { fontFamily: typography.fontFamily.bold },
+                          styles.welcomeStatValue,
+                          { fontSize: 26 },
+                        ]}
+                      >
+                        {stats.rating}
+                      </Text>
+                      <Ionicons name="star" size={20} color="#FFE08A" />
+                    </View>
+                  ),
+                  label: `Note · ${stats.reviews} avis`,
+                },
+              ]}
+            />
           </Animatable.View>
 
           {/* ==================================================
@@ -2193,6 +2092,7 @@ const styles = StyleSheet.create({
   topSection: {
     marginTop: 16,
     width: '100%',
+    paddingHorizontal: Platform.OS === 'web' ? 0 : 14,
   },
 
   welcomeCard: {

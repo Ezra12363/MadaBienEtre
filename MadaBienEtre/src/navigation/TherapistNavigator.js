@@ -51,6 +51,7 @@ import OffersScreen from '../screens/therapist/OffersScreen';
 import CalendarScreen from '../screens/therapist/CalendarScreen';
 import EarningsScreen from '../screens/therapist/EarningsScreen';
 import ProfileScreen from '../screens/therapist/ProfileScreen';
+import AccountSettingsScreen from '../screens/shared/AccountSettingsScreen';
 import PaymentMethodsScreen from '../screens/shared/PaymentMethodsScreen';
 
 import OfferScreen from '../screens/therapist/OfferScreen';
@@ -486,6 +487,11 @@ const ProfileStack = () => {
       <Stack.Screen
         name="ProfileScreen"
         component={ProfileScreen}
+      />
+
+      <Stack.Screen
+        name="Settings"
+        component={AccountSettingsScreen}
       />
 
       <Stack.Screen

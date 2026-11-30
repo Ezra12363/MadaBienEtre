@@ -66,6 +66,7 @@ import TherapistPublicationsScreen from '../screens/client/TherapistPublications
 // ============================================================
 
 import ReceiptScreen from '../screens/shared/ReceiptScreen';
+import AccountSettingsScreen from '../screens/shared/AccountSettingsScreen';
 
 // Onglets valides (pour restaurer la page après actualisation du navigateur)
 const CLIENT_TAB_NAMES = ['Accueil', 'Réservations', 'Historique', 'Messages', 'Profil'];
@@ -139,6 +140,7 @@ const COMMON_SCREENS = [
   ['History', HistoryScreen],
   ['Negotiation', NegotiationScreen],
   ['Offers', OffersScreen],
+  ['Settings', AccountSettingsScreen],
 ];
 
 const renderCommonScreens = (exclude = []) =>

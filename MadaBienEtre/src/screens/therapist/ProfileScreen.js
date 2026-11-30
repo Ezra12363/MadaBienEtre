@@ -472,15 +472,7 @@ const ProfileScreen = ({ navigation }) => {
         label: 'Paramètres',
         description:
           'Préférences de votre compte',
-        onPress: () => {
-          showToast(
-            'info',
-            'Paramètres',
-            'Ouverture des paramètres...'
-          );
-
-          navigation.navigate('Settings');
-        },
+        onPress: () => navigation.navigate('Settings'),
       },
 
       {
