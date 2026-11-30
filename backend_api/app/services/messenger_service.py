@@ -406,8 +406,8 @@ def list_conversations(db: Session, me: User, archived: bool = False) -> List[Di
             continue
         last = last_msgs.get(conv.last_message_id) if conv.last_message_id else None
         visible_last = last is not None and last.id > m.hidden_before_id
-        if conv.type in perm.PAIR_TYPES and not visible_last:
-            continue  # conversation vide / supprimée pour moi : n'apparaît pas
+        if (conv.type in perm.PAIR_TYPES or conv.type == "ai") and not visible_last:
+            continue  # conversation vide / supprimée pour moi : n'apparaît pas (discussion IA vide aussi)
 
         peer = peers.get(conv.id)
         can_post, why = _post_state(conv, me, peer, blocked)

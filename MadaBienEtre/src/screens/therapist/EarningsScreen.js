@@ -387,7 +387,7 @@ const EarningsScreen = ({ navigation, route }) => {
       <View style={styles.balRow}>
         <View>
           <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.balSmallLabel]}>En attente</Text>
-          <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.balSmallValue]}>{show(formatAr(w.withdrawals_pending))}</Text>
+          <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.balSmallValue]}>{show(formatAr((Number(s.pending_amount) || 0) + (Number(w.withdrawals_pending) || 0)))}</Text>
         </View>
         <View>
           <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.balSmallLabel]}>Déjà retiré</Text>
@@ -445,6 +445,37 @@ const EarningsScreen = ({ navigation, route }) => {
     </View>
   );
 
+  // Détail de TOUT l'argent du thérapeute : par mode et par état
+  const MoneyRow = ({ label, value, color, hint, strong }) => (
+    <View style={styles.moneyRow}>
+      <View style={{ flex: 1 }}>
+        <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.moneyLabel, { color: theme.text }, strong && { fontWeight: '700' }]}>{label}</Text>
+        {hint ? <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.moneyHint, { color: theme.textSecondary }]}>{hint}</Text> : null}
+      </View>
+      <Text style={[{ fontFamily: typography.fontFamily.bold }, styles.moneyValue, { color: color || theme.text }]}>{show(formatAr(value))}</Text>
+    </View>
+  );
+
+  const moneyNode = (
+    <View style={[styles.card, card]}>
+      <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.cardTitle, txt]}>Détail de votre argent</Text>
+      <View style={{ height: 6 }} />
+      <MoneyRow label="Total encaissé (brut)" value={s.gross_total} hint={`${s.paid_count || 0} paiement${(s.paid_count || 0) > 1 ? 's' : ''} confirmé${(s.paid_count || 0) > 1 ? 's' : ''}`} />
+      <MoneyRow label="Votre part (après commission)" value={s.net_total} color={PRIMARY} strong />
+      <MoneyRow label="Reçu en espèces" value={s.cash_net_total} hint="Argent déjà en votre main : il n'entre pas dans le solde retirable" />
+      <MoneyRow label="Crédité sur votre solde" value={s.wallet_net_total} hint="Mobile Money, carte… (retirable)" />
+      <MoneyRow label="Solde disponible" value={w.available} color={PRIMARY} strong />
+      <MoneyRow label="Commission à payer" value={due} color="#9A6A12" hint="Sur les paiements reçus en espèces" />
+      <MoneyRow
+        label="En attente de paiement"
+        value={s.pending_amount}
+        color="#B45309"
+        hint={`${s.pending_count || 0} paiement${(s.pending_count || 0) > 1 ? 's' : ''} en cours · ${s.unpaid_bookings || 0} réservation${(s.unpaid_bookings || 0) > 1 ? 's' : ''} non payée${(s.unpaid_bookings || 0) > 1 ? 's' : ''}`}
+      />
+      <MoneyRow label="Déjà retiré" value={w.withdrawals_paid} />
+    </View>
+  );
+
   const resumeNode = (
     <View style={{ gap: 10 }}>
       <View style={styles.resumeHead}>
@@ -484,9 +515,9 @@ const EarningsScreen = ({ navigation, route }) => {
         <Stat
           icon="hourglass-outline"
           label="En attente"
-          value={`${pendingTotal}`}
+          value={show(formatAr(s.pending_amount))}
           color="#B45309"
-          sub="Voir les détails"
+          sub={`${pendingTotal} paiement${pendingTotal > 1 ? 's' : ''} / réservation${pendingTotal > 1 ? 's' : ''} · Voir les détails`}
           onPressSub={() => changeTab('gains')}
         />
       </View>
@@ -537,6 +568,7 @@ const EarningsScreen = ({ navigation, route }) => {
         {/* ================= APERÇU ================= */}
         {isOverview ? (
           <>
+            {moneyNode}
             <View style={[styles.card, card]}>
               <View style={styles.cardHead}>
                 <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.cardTitle, txt]}>Évolution de vos gains</Text>
@@ -927,6 +959,10 @@ const styles = StyleSheet.create({
   balRow: { flexDirection: 'row', gap: 28, marginTop: 4, marginBottom: 2 },
   balSmallLabel: { fontFamily: typography.fontFamily.semiBold, color: '#CFE5D8', fontSize: 12, fontWeight: '600' },
   balSmallValue: { fontFamily: typography.fontFamily.bold, color: '#fff', fontSize: 13, fontWeight: '700', marginTop: 1 },
+  moneyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E5E7EB' },
+  moneyLabel: { fontSize: 14 },
+  moneyHint: { fontSize: 11.5, marginTop: 2 },
+  moneyValue: { fontSize: 14.5, fontWeight: '700' },
   pendingBox: { flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: '#FBEFD5', borderRadius: 14, padding: 12 },
   pendingText: { fontFamily: typography.fontFamily.medium, color: '#7A540C', flex: 1, fontSize: 13, fontWeight: '500' },
   tabsBar: { flexDirection: 'row', borderWidth: 1, borderRadius: 14, padding: 4, gap: 4 },

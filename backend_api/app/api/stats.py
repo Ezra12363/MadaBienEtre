@@ -264,10 +264,11 @@ async def therapist_stats(
     total_gross = sum(_f(p.amount) for p in done)
     today_net = sum(_amount_net(p) for p in done if when(p) and when(p) >= day_start)
     month_net = sum(_amount_net(p) for p in done if when(p) and when(p) >= month_start)
-    rate = _f(current_user.commission_rate) / 100.0
-    pending_net = sum(
-        _f((p.payment_metadata or {}).get("net_amount")) or _f(p.amount) * (1 - rate) for p in waiting
-    )
+    # « En attente » = paiements pending/processing + réservations sans paiement
+    from ..services import wallet_service as _ws
+
+    money = _ws.money_breakdown(db, tid)
+    pending_net = money["pending_amount"]
 
     available = None
     try:
@@ -377,6 +378,9 @@ async def therapist_stats(
             "today": today_net,
             "month": month_net,
             "pending": pending_net,
+            "pending_count": money["pending_count"] + money["unpaid_bookings"],
+            "cash_total": money["cash_net_total"],
+            "wallet_total": money["wallet_net_total"],
             "available": available,
         },
         "rating": {"average": round(avg_rating, 2), "total_reviews": reviews_count},

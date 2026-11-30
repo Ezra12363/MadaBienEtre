@@ -4,6 +4,7 @@
 //  - default MessengerStack   : pile autonome (onglet Thérapeute / Admin)
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import AIChatScreen from '../screens/shared/AIChatScreen';
 import CallHistoryScreen from '../screens/shared/CallHistoryScreen';
 import ConversationsScreen from '../screens/shared/ConversationsScreen';
 import GroupInfoScreen from '../screens/shared/GroupInfoScreen';
@@ -18,6 +19,7 @@ const Stack = createNativeStackNavigator();
 /** Écrans secondaires (sans la liste) — « key » obligatoire car retournés dans un tableau. */
 export const messengerScreens = (S, { withLegacy = true } = {}) => [
   <S.Screen key="MessengerChat" name="MessengerChat" component={MessengerChatScreen} />,
+  <S.Screen key="AIChat" name="AIChat" component={AIChatScreen} />,
   <S.Screen key="MessengerNew" name="MessengerNew" component={MessengerNewScreen} />,
   <S.Screen key="GroupInfo" name="GroupInfo" component={GroupInfoScreen} />,
   <S.Screen key="MessengerSearch" name="MessengerSearch" component={MessengerSearchScreen} />,

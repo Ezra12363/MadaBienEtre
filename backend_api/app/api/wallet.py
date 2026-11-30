@@ -504,8 +504,10 @@ async def my_stats(
     unpaid = [b for b in booked if b.id not in paid_ids]
 
     summary = ws.wallet_summary(db, current_user.id)
+    breakdown = ws.money_breakdown(db, current_user.id)
     return {
         **summary,
+        **breakdown,
         "gross_total": sum(float(p.amount or 0) for p in done),
         "net_total": sum(float((p.payment_metadata or {}).get("net_amount", 0) or 0) for p in done),
         "commission_total": sum(float((p.payment_metadata or {}).get("commission_amount", 0) or 0) for p in done),

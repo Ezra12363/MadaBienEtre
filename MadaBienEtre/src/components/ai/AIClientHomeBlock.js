@@ -89,7 +89,10 @@ const AIClientHomeBlock = ({
 const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
   shortcuts: { flexDirection: 'row', gap: spacing.sm },
-  shortcutsCompact: { flexWrap: 'wrap', paddingHorizontal: 16, paddingVertical: 12, gap: 10, flex: 1 },
+  // alignContent:'stretch' => les lignes de tuiles se partagent toute la hauteur
+  // disponible (la carte est étirée à la hauteur de « Services populaires »),
+  // plus de grand vide blanc sous les tuiles.
+  shortcutsCompact: { flexWrap: 'wrap', alignContent: 'stretch', paddingHorizontal: 16, paddingVertical: 12, gap: 10, flex: 1 },
   shortcut: {
     flex: 1,
     alignItems: 'center',

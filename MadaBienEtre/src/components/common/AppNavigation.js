@@ -339,6 +339,11 @@ export const TopNavBar = ({
   const messagesBadge = Math.max(messagesUnreadCount || 0, chatUnreadCount || 0, messengerUnread || 0);
   const [profileOpen, setProfileOpen] = useState(false);
 
+  // Nom / email / rôle à côté de la photo : seulement si la barre est
+  // assez large (sinon le menu serait écrasé).
+  const { width: screenWidth } = useWindowDimensions();
+  const showProfileInfo = screenWidth >= 1150;
+
   if (!isMerged || !bridge || !bridge.tabData) {
     return null;
   }
@@ -611,6 +616,33 @@ export const TopNavBar = ({
 
                 <View style={styles.profileOnlineDot} />
               </View>
+
+              {showProfileInfo && (
+                <View style={styles.profileInfo}>
+                  <Text
+                    numberOfLines={1}
+                    style={[{ fontFamily: typography.fontFamily.bold }, styles.profileInfoName]}
+                  >
+                    {user?.fullname || user?.name || 'Utilisateur'}
+                  </Text>
+
+                  {!!user?.email && (
+                    <Text
+                      numberOfLines={1}
+                      style={[{ fontFamily: typography.fontFamily.regular }, styles.profileInfoEmail]}
+                    >
+                      {user.email}
+                    </Text>
+                  )}
+
+                  <Text
+                    numberOfLines={1}
+                    style={[{ fontFamily: typography.fontFamily.medium }, styles.profileInfoRole]}
+                  >
+                    {roleLabel(user?.role)}
+                  </Text>
+                </View>
+              )}
             </Pressable>
 
             {profileOpen && (
@@ -924,6 +956,10 @@ const styles = StyleSheet.create({
   menuScrollContent: {
     flexDirection: 'row',
     alignItems: 'center',
+    // Menu centré dans la barre ('safe center' = reste scrollable
+    // quand il y a trop de boutons pour la largeur disponible)
+    flexGrow: 1,
+    justifyContent: Platform.OS === 'web' ? 'safe center' : 'center',
     paddingVertical: 8,
     paddingHorizontal: 8,
     gap: 6,
@@ -1113,9 +1149,11 @@ const styles = StyleSheet.create({
   },
 
   profileButton: {
-    width: 58,
+    minWidth: 58,
     height: 58,
     borderRadius: 29,
+    flexDirection: 'row',
+    gap: 10,
     alignItems: 'center',
     justifyContent: 'center',
     ...Platform.select({
@@ -1124,6 +1162,37 @@ const styles = StyleSheet.create({
       },
       default: {},
     }),
+  },
+
+  // Bloc texte (nom / email / rôle) à gauche de la photo
+  profileInfo: {
+    maxWidth: 190,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    paddingRight: 8,
+  },
+
+  profileInfoName: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    lineHeight: 17,
+    fontWeight: '700',
+    textAlign: 'left',
+  },
+
+  profileInfoEmail: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: 11,
+    lineHeight: 14,
+    textAlign: 'left',
+  },
+
+  profileInfoRole: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 10.5,
+    lineHeight: 13,
+    fontWeight: '500',
+    textAlign: 'left',
   },
 
   profileButtonHovered: {

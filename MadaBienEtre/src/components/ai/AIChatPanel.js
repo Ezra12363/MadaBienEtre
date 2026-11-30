@@ -61,7 +61,24 @@ const ROLE_CONFIG = {
 let messageCounter = 0;
 const nextId = () => `m-${Date.now()}-${messageCounter++}`;
 
-const AIChatPanel = ({ role = 'CLIENT', style, initialMessage = null }) => {
+const fromServer = (m) => ({
+  id: `s-${m.id}`,
+  isUser: !!m.is_user,
+  text: m.content,
+  suggestions: m.suggestions,
+  timestamp: m.created_at,
+});
+
+// Chaque discussion est enregistrée (liste « Messages »).
+//   conversationId : reprendre une discussion existante
+//   onConversationChange(conv) : appelé à la création / au 1er message
+const AIChatPanel = ({
+  role = 'CLIENT',
+  style,
+  initialMessage = null,
+  conversationId: initialConversationId = null,
+  onConversationChange,
+}) => {
   const { colors: themeColors, isDark } = useTheme();
   const config = ROLE_CONFIG[role] || ROLE_CONFIG.CLIENT;
 
@@ -76,13 +93,35 @@ const AIChatPanel = ({ role = 'CLIENT', style, initialMessage = null }) => {
   ]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
-  const [conversationId, setConversationId] = useState(null);
+  const [conversationId, setConversationId] = useState(initialConversationId);
+  const [loadingHistory, setLoadingHistory] = useState(!!initialConversationId);
+  const legacyConvId = useRef(null); // repli si l'enregistrement échoue
   const scrollRef = useRef(null);
   const sentInitial = useRef(false);
 
   const scrollToEnd = useCallback(() => {
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120);
   }, []);
+
+  // Reprise d'une discussion existante : charge l'historique enregistré
+  useEffect(() => {
+    if (!initialConversationId) return undefined;
+    let cancelled = false;
+    (async () => {
+      const res = await aiService.getAIConversation(initialConversationId);
+      if (cancelled) return;
+      if (res.success && Array.isArray(res.data?.messages)) {
+        setMessages((prev) => [prev[0], ...res.data.messages.map(fromServer)]);
+        onConversationChange?.(res.data);
+      }
+      setLoadingHistory(false);
+      scrollToEnd();
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialConversationId]);
 
   // Suggestions du backend (rôle client uniquement : questions réservation/massage)
   useEffect(() => {
@@ -118,38 +157,59 @@ const AIChatPanel = ({ role = 'CLIENT', style, initialMessage = null }) => {
       setSending(true);
       scrollToEnd();
 
-      const result = await aiService.chatWithAI(text, conversationId);
+      // 1) s'assurer qu'une discussion enregistrée existe
+      let convId = conversationId;
+      if (!convId && !legacyConvId.current) {
+        const created = await aiService.createAIConversation();
+        if (created.success && created.data?.id) {
+          convId = created.data.id;
+          setConversationId(convId);
+        }
+      }
 
-      if (result.success) {
-        const data = result.data || {};
-        if (data.conversation_id) setConversationId(data.conversation_id);
-        setMessages((prev) => [
-          ...prev,
-          {
+      // 2) envoi
+      let reply = null;
+      let errorMsg = null;
+
+      if (convId) {
+        const res = await aiService.sendAIConversationMessage(convId, text);
+        if (res.success && res.data?.assistant_message) {
+          reply = fromServer(res.data.assistant_message);
+          onConversationChange?.(res.data.conversation);
+        } else {
+          errorMsg = res.error;
+        }
+      } else {
+        // repli : ancien endpoint non enregistré
+        const res = await aiService.chatWithAI(text, legacyConvId.current);
+        if (res.success) {
+          const data = res.data || {};
+          if (data.conversation_id) legacyConvId.current = data.conversation_id;
+          reply = {
             id: nextId(),
             isUser: false,
             text: data.response || "Je n'ai pas de réponse pour le moment.",
             suggestions: data.suggestions,
             timestamp: Date.now(),
-          },
-        ]);
-      } else {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: nextId(),
-            isUser: false,
-            text:
-              result.error ||
-              'Désolé, une erreur est survenue. Veuillez réessayer.',
-            timestamp: Date.now(),
-          },
-        ]);
+          };
+        } else {
+          errorMsg = res.error;
+        }
       }
+
+      setMessages((prev) => [
+        ...prev,
+        reply || {
+          id: nextId(),
+          isUser: false,
+          text: errorMsg || 'Désolé, une erreur est survenue. Veuillez réessayer.',
+          timestamp: Date.now(),
+        },
+      ]);
       setSending(false);
       scrollToEnd();
     },
-    [input, sending, conversationId, scrollToEnd]
+    [input, sending, conversationId, scrollToEnd, onConversationChange]
   );
 
   // Question envoyée automatiquement (ex : depuis un bouton "Demander à l'IA")
@@ -173,6 +233,10 @@ const AIChatPanel = ({ role = 'CLIENT', style, initialMessage = null }) => {
         showsVerticalScrollIndicator={false}
         onContentSizeChange={scrollToEnd}
       >
+        {loadingHistory && (
+          <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} />
+        )}
+
         {messages.map((m) => (
           <AIChatBubble
             key={m.id}

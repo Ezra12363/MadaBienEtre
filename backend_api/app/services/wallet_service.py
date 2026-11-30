@@ -592,6 +592,70 @@ def wallet_summary(db: Session, therapist_id: int) -> Dict[str, Any]:
     }
 
 
+def money_breakdown(db: Session, therapist_id: int) -> Dict[str, Any]:
+    """
+    Vue « tout l'argent du thérapeute », par mode et par état (web + mobile) :
+
+      gross_total          : total encaissé brut (paiements confirmés)
+      net_total            : part du thérapeute (brut - commission)
+      cash_net_total       : part reçue EN ESPÈCES (déjà en main, pas sur le solde)
+      wallet_net_total     : part créditée sur le solde (Mobile Money, carte...)
+      pending_amount       : part en attente = paiements pending/processing
+                             + réservations confirmées/terminées sans paiement
+      pending_payments_amount / unpaid_bookings_amount / pending_count / unpaid_bookings
+    """
+    rate = commission_rate_for(None)
+    factor = (Decimal("100") - rate) / Decimal("100")
+
+    payments = (
+        db.query(Payment)
+        .join(Booking, Booking.id == Payment.booking_id)
+        .filter(Booking.therapist_id == therapist_id)
+        .all()
+    )
+
+    def _net(p: Payment) -> Decimal:
+        meta = p.payment_metadata or {}
+        if isinstance(meta, dict) and meta.get("net_amount") is not None:
+            return D(meta.get("net_amount"))
+        return money(D(p.amount) * factor)
+
+    done = [p for p in payments if p.status == "completed"]
+    waiting = [p for p in payments if p.status in ("pending", "processing")]
+
+    gross_total = sum((D(p.amount) for p in done), ZERO)
+    net_total = sum((_net(p) for p in done), ZERO)
+    cash_net = sum((_net(p) for p in done if p.method == "cash"), ZERO)
+    wallet_net = net_total - cash_net
+    waiting_net = sum((_net(p) for p in waiting), ZERO)
+
+    done_ids = {p.booking_id for p in done}
+    waiting_ids = {p.booking_id for p in waiting}
+    unpaid = [
+        b for b in db.query(Booking).filter(
+            Booking.therapist_id == therapist_id,
+            Booking.status.in_(["confirmed", "in_progress", "completed"]),
+        ).all()
+        if b.id not in done_ids and b.id not in waiting_ids
+    ]
+    unpaid_net = sum(
+        (money(D(b.final_price if b.final_price else b.client_price_proposed) * factor) for b in unpaid),
+        ZERO,
+    )
+
+    return {
+        "gross_total": float(gross_total),
+        "net_total": float(net_total),
+        "cash_net_total": float(cash_net),
+        "wallet_net_total": float(wallet_net),
+        "pending_payments_amount": float(waiting_net),
+        "unpaid_bookings_amount": float(unpaid_net),
+        "pending_amount": float(waiting_net + unpaid_net),
+        "pending_count": len(waiting),
+        "unpaid_bookings": len(unpaid),
+    }
+
+
 # ---------------------------------------------------------------------------
 # COMMISSIONS DUES PAR LE THÉRAPEUTE (paiements reçus en espèces)
 # ---------------------------------------------------------------------------

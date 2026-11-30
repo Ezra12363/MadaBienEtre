@@ -64,7 +64,8 @@ const AITherapistHomeBlock = ({ onOpenAssistant, showPopular = true, compact = f
 const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  gridCompact: { paddingHorizontal: 16, paddingVertical: 12, gap: 10, flex: 1 },
+  // alignContent:'stretch' => les tuiles remplissent toute la hauteur de la carte
+  gridCompact: { alignContent: 'stretch', paddingHorizontal: 16, paddingVertical: 12, gap: 10, flex: 1 },
   tile: {
     flexGrow: 1,
     flexBasis: '45%',

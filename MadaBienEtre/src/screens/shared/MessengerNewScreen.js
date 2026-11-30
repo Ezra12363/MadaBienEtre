@@ -103,6 +103,23 @@ const MessengerNewScreen = ({ navigation }) => {
         <Chip active={mode === 'group'} label={admin ? 'Groupe / Annonces' : 'Nouveau groupe'} onPress={() => setMode('group')} />
       </View>
 
+      {mode === 'direct' && (
+        <TouchableOpacity
+          style={[styles.row, { backgroundColor: palette.surface, borderColor: palette.border, marginHorizontal: 12, marginBottom: 6 }]}
+          onPress={() => navigation.replace('AIChat', { title: 'Nouvelle discussion IA' })}
+          accessibilityLabel="Nouvelle discussion avec l'assistant IA"
+        >
+          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: palette.primary, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="sparkles" size={22} color="#fff" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: typography.fontFamily.bold, color: palette.text, fontWeight: '700', fontSize: 15 }}>Assistant IA</Text>
+            <Text style={{ fontFamily: typography.fontFamily.regular, color: palette.textSecondary, fontSize: 12 }}>Nouvelle discussion avec le chatbot</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={palette.textSecondary} />
+        </TouchableOpacity>
+      )}
+
       {mode === 'group' && (
         <View style={styles.form}>
           <TextInput

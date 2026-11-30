@@ -14,7 +14,7 @@
 //  - Les messages d'erreur FastAPI (detail = string OU liste 422) sont
 //    convertis en texte lisible.
 
-import { get, post } from './api';
+import { get, post, del } from './api';
 import massageTypeService from './massageTypeService';
 
 // ------------------------------------------------------------
@@ -277,6 +277,40 @@ class AIService {
           message,
           conversation_id: conversationId,
         }),
+      'Erreur lors du chat'
+    );
+  }
+
+  // ---- Discussions IA persistantes (stockées dans les tables de la messagerie) ----
+
+  /** POST /chatbot/conversations */
+  createAIConversation(title = null) {
+    return wrap(
+      () => post('/chatbot/conversations', title ? { title } : {}),
+      'Impossible de créer la discussion'
+    );
+  }
+
+  /** GET /chatbot/conversations/{id} (avec les messages) */
+  getAIConversation(id) {
+    return wrap(
+      () => get(`/chatbot/conversations/${id}`),
+      'Erreur lors du chargement de la discussion'
+    );
+  }
+
+  /** DELETE /chatbot/conversations/{id} */
+  deleteAIConversation(id) {
+    return wrap(
+      () => del(`/chatbot/conversations/${id}`),
+      'Impossible de supprimer la discussion'
+    );
+  }
+
+  /** POST /chatbot/conversations/{id}/message */
+  sendAIConversationMessage(id, message) {
+    return wrap(
+      () => post(`/chatbot/conversations/${id}/message`, { message }),
       'Erreur lors du chat'
     );
   }

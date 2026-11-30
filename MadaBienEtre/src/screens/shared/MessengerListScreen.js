@@ -17,6 +17,7 @@ import { getChatPalette } from '../../components/chat/chatTheme';
 import { useAuth } from '../../context/AuthContext';
 import { useMessenger } from '../../context/MessengerContext';
 import { useTheme } from '../../context/ThemeContext';
+import aiService from '../../services/aiService';
 import messengerService, { buildFileUrl } from '../../services/messengerService';
 import { formatListTime, resolvePhotoUrl } from '../../utils/chatUi';
 import { isAdminUser } from '../../utils/messengerUtils';
@@ -47,8 +48,13 @@ const MessengerListScreen = ({ navigation }) => {
 
   const load = useCallback(async (pull = false) => {
     if (pull) setRefreshing(true);
+    // Les discussions avec l'assistant IA (type « ai ») sont des conversations
+    // de la messagerie : elles arrivent dans la même liste.
     const res = await messengerService.conversations(archived);
-    if (res.success) { setItems(res.data); setError(null); } else setError(res.error);
+    if (res.success) {
+      setItems(res.data);
+      setError(null);
+    } else setError(res.error);
     setLoading(false);
     setRefreshing(false);
   }, [archived]);
@@ -76,14 +82,51 @@ const MessengerListScreen = ({ navigation }) => {
     if (first) tabs.navigate(first);
   };
 
-  const open = (c) => navigation.navigate('MessengerChat', { conversationId: c.id, title: c.title });
+  const open = (c) => (c.type === 'ai'
+    ? navigation.navigate('AIChat', { conversationId: c.id, title: c.title })
+    : navigation.navigate('MessengerChat', { conversationId: c.id, title: c.title }));
 
   const setting = async (c, patch) => {
     await messengerService.settings(c.id, patch);
     load();
   };
 
+  const removeAI = async (c) => {
+    await aiService.deleteAIConversation(c.id);
+    load();
+  };
+
+  const renderAIItem = (c) => {
+    const last = c.last_message;
+    return (
+      <TouchableOpacity
+        style={[styles.row, { backgroundColor: palette.surface, borderColor: palette.border }]}
+        onPress={() => open(c)} onLongPress={() => setMenuFor(c)} activeOpacity={0.8}
+      >
+        <View style={[styles.aiAvatar, { backgroundColor: palette.primary }]}>
+          <Ionicons name="sparkles" size={24} color="#fff" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <View style={styles.line}>
+            <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.name, { color: palette.text }]} numberOfLines={1}>
+              {c.title}
+              <Text style={{ fontFamily: typography.fontFamily.regular, color: palette.primary, fontWeight: '600', fontSize: 12 }}>{'  ·  Assistant IA'}</Text>
+            </Text>
+            {c.is_pinned && <Ionicons name="pin" size={13} color={palette.textSecondary} />}
+            <Text style={{ fontFamily: typography.fontFamily.regular, color: palette.textSecondary, fontSize: 12 }}>{formatListTime(c.last_message_at)}</Text>
+          </View>
+          <View style={styles.line}>
+            <Text style={{ fontFamily: typography.fontFamily.regular, flex: 1, color: palette.textSecondary }} numberOfLines={1}>
+              {last ? `${last.message_type === 'ai' ? 'IA : ' : 'Vous : '}${last.preview}` : 'Aucun message'}
+            </Text>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
   const renderItem = ({ item: c }) => {
+    if (c.type === 'ai') return renderAIItem(c);
     const last = c.last_message;
     const online = c.peer ? (presence[c.peer.id]?.is_online ?? c.peer.is_online) : false;
     const pair = c.type === 'direct' || c.type === 'booking';
@@ -167,7 +210,7 @@ const MessengerListScreen = ({ navigation }) => {
 
       {loading ? <ActivityIndicator color={palette.primary} size="large" style={{ marginTop: 40 }} /> : (
         <FlatList
-          data={filtered} keyExtractor={(c) => String(c.id)} renderItem={renderItem}
+          data={filtered} keyExtractor={(c) => `${c.type === 'ai' ? 'ai' : 'c'}-${c.id}`} renderItem={renderItem}
           contentContainerStyle={{ padding: 12, gap: 8, paddingBottom: 100 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={palette.primary} />}
           ListEmptyComponent={
@@ -194,8 +237,9 @@ const MessengerListScreen = ({ navigation }) => {
         visible={!!menuFor} title={menuFor?.title} palette={palette} onClose={() => setMenuFor(null)}
         actions={menuFor ? [
           { key: 'pin', label: menuFor.is_pinned ? 'Désépingler' : 'Épingler', icon: 'pin', onPress: () => setting(menuFor, { is_pinned: !menuFor.is_pinned }) },
-          { key: 'mute', label: menuFor.is_muted ? 'Réactiver les notifications' : 'Mettre en sourdine', icon: 'notifications-off', onPress: () => setting(menuFor, { is_muted: !menuFor.is_muted }) },
+          ...(menuFor.type === 'ai' ? [] : [{ key: 'mute', label: menuFor.is_muted ? 'Réactiver les notifications' : 'Mettre en sourdine', icon: 'notifications-off', onPress: () => setting(menuFor, { is_muted: !menuFor.is_muted }) }]),
           { key: 'archive', label: menuFor.is_archived ? 'Désarchiver' : 'Archiver', icon: 'archive-outline', onPress: () => setting(menuFor, { is_archived: !menuFor.is_archived }) },
+          ...(menuFor.type === 'ai' ? [{ key: 'delete', label: 'Supprimer la discussion', icon: 'trash-outline', onPress: () => removeAI(menuFor) }] : []),
         ] : []}
       />
     </View>
@@ -214,6 +258,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6, marginVertical: 1 },
   name: { fontFamily: typography.fontFamily.bold, flex: 1, fontSize: 16, fontWeight: '700' },
+  aiAvatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', right: 0, bottom: 0, width: 14, height: 14, borderRadius: 7, borderWidth: 2 },
   badgeType: { position: 'absolute', right: -2, bottom: -2, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   unread: { minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },

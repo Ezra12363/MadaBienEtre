@@ -257,6 +257,7 @@ const DashboardScreen = ({ navigation }) => {
     todayBookings: 0,
     totalEarnings: 0,
     pendingEarnings: 0,
+    availableEarnings: 0,
     totalBookings: 0,
     rating: 0,
     reviews: 0,
@@ -316,6 +317,7 @@ const DashboardScreen = ({ navigation }) => {
         todayBookings: data?.bookings?.today || 0,
         totalEarnings: data?.earnings?.total_net || 0,
         pendingEarnings: data?.earnings?.pending || 0,
+        availableEarnings: data?.earnings?.available || 0,
         totalBookings: data?.bookings?.total || 0,
         rating: Number(data?.rating?.average || 0)
           .toFixed(1)
@@ -1599,6 +1601,32 @@ const DashboardScreen = ({ navigation }) => {
                     ]}
                   >
                     {showAmount(formatPrice(stats.pendingEarnings))}
+                  </Text>
+                </View>
+
+                <View
+                  style={[
+                    styles.earningBox,
+                    {
+                      backgroundColor: hexToRgba(primaryColor, 0.07),
+                      borderColor: hexToRgba(primaryColor, 0.12),
+                    },
+                  ]}
+                >
+                  <View style={styles.earningIcon}>
+                    <Ionicons name="cash-outline" size={13} color={primaryColor} />
+                  </View>
+
+                  <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.earningLabel, { color: secondaryTextColor }]}>
+                    Solde disponible
+                  </Text>
+
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    style={[{ fontFamily: typography.fontFamily.regular }, styles.earningValue, { color: primaryColor }]}
+                  >
+                    {showAmount(formatPrice(stats.availableEarnings))}
                   </Text>
                 </View>
               </View>
