@@ -174,7 +174,7 @@ def get_rating_summary(therapist_id: int, db: Session) -> dict:
                 "reviewer_name": (
                     "Client anonyme"
                     if r.is_anonymous
-                    else (r.reviewer.fullname if r.reviewer else "Client")
+                    else (r.reviewer.display_name if r.reviewer else "Client")
                 ),
             }
             for r in recent_reviews

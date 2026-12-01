@@ -14,6 +14,7 @@ import messengerService from '../../services/messengerService';
 import { formatListTime, resolvePhotoUrl } from '../../utils/chatUi';
 import { formatDuration } from '../../utils/messengerUtils';
 import { typography } from '../../theme';
+import { getDisplayName } from '../../utils/userName';
 
 const CallHistoryScreen = ({ navigation }) => {
   const { colors: themeColors, isDark } = useTheme();
@@ -44,11 +45,11 @@ const CallHistoryScreen = ({ navigation }) => {
           renderItem={({ item: c }) => (
             <TouchableOpacity
               style={[styles.row, { backgroundColor: palette.surface, borderColor: palette.border }]}
-              onPress={() => navigation.navigate('MessengerChat', { conversationId: c.conversation_id, title: c.peer.fullname })}
+              onPress={() => navigation.navigate('MessengerChat', { conversationId: c.conversation_id, title: getDisplayName(c.peer) })}
             >
-              <ChatAvatar uri={resolvePhotoUrl(c.peer.profile_image)} name={c.peer.fullname} size={46} palette={palette} />
+              <ChatAvatar uri={resolvePhotoUrl(c.peer.profile_image)} name={getDisplayName(c.peer)} size={46} palette={palette} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: typography.fontFamily.bold, color: c.missed ? palette.danger : palette.text, fontWeight: '700' }} numberOfLines={1}>{c.peer.fullname}</Text>
+                <Text style={{ fontFamily: typography.fontFamily.bold, color: c.missed ? palette.danger : palette.text, fontWeight: '700' }} numberOfLines={1}>{getDisplayName(c.peer)}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Ionicons name={c.direction === 'outgoing' ? 'arrow-up' : 'arrow-down'} size={12} color={c.missed ? palette.danger : palette.textSecondary} />
                   <Text style={{ fontFamily: typography.fontFamily.regular, color: palette.textSecondary, fontSize: 12 }}>{c.direction === 'outgoing' ? 'Sortant' : c.missed ? 'Manqué' : 'Entrant'} · {label(c)}</Text>

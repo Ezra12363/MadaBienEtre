@@ -26,6 +26,7 @@ import cardService from '../../services/cardService';
 import StripeCardForm, { inlineCardFormSupported } from './StripeCardForm';
 import { confirmAsync as sharedConfirmAsync } from '../../utils/chatImage';
 import { typography } from '../../theme';
+import { getDisplayName } from '../../utils/userName';
 
 const GREEN = '#2E8B57';
 const POLL_MS = 4000;
@@ -381,7 +382,7 @@ export default function SavedCardsManager({
       {available && !sandbox && inlineCardFormSupported(publishableKey) ? (
         <StripeCardForm
           publishableKey={publishableKey}
-          holderName={user?.fullname || user?.full_name || user?.name}
+          holderName={getDisplayName(user)}
           onSaved={handleInlineSaved}
           title={cards.length ? 'Ajouter une autre carte' : 'Payer avec une nouvelle carte'}
           buttonLabel="Enregistrer la carte"

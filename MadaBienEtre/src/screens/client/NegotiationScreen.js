@@ -54,6 +54,7 @@ import AINegotiationAdvisor from '../../components/ai/AINegotiationAdvisor';
 import { toastAdapters } from "../../utils/toast";
 import { typography } from '../../theme';
 
+import { getDisplayName } from '../../utils/userName';
 // ============================================================
 // CONSTANTS
 // ============================================================
@@ -402,12 +403,9 @@ const getTherapistNameFromData = (
     source?.therapistName ??
     source?.therapeute_name ??
     source?.therapeuteName ??
-    therapist?.fullname ??
-    therapist?.full_name ??
-    therapist?.name ??
+    (getDisplayName(therapist) || null) ??
     therapist?.username ??
-    source?.fullname ??
-    source?.full_name ??
+    (getDisplayName(source) || null) ??
     source?.name ??
     fallback
   );
@@ -499,9 +497,7 @@ const NegotiationScreen = ({
   const initialTherapistName =
     params.therapistName ??
     params.therapist_name ??
-    params.booking?.therapist?.fullname ??
-    params.booking?.therapist?.full_name ??
-    params.booking?.therapist?.name ??
+    (getDisplayName(params.booking?.therapist) || null) ??
     'Thérapeute';
 
   const currentPriceParam =

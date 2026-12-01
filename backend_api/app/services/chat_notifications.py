@@ -20,6 +20,7 @@ from sqlalchemy import Enum as SAEnum, JSON as SAJSON
 from sqlalchemy.orm import Session
 
 from ..models.notification import Notification
+from ..core.user_name import user_display_name
 from .push_notifications import push_service
 from .websocket_manager import manager
 
@@ -252,7 +253,7 @@ def _create_chat_notification(db: Session, booking, sender, receiver_id: int,
                     db.delete(n)
             db.flush()
 
-        sender_name = getattr(sender, "fullname", None) or "Nouveau message"
+        sender_name = user_display_name(sender) or "Nouveau message"
         text = preview.strip().replace("\n", " ")
         text = (text[:117] + "…") if len(text) > 120 else text
         title = sender_name if unread_count == 1 else f"{sender_name} ({unread_count} messages)"

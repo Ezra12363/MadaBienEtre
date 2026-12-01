@@ -6,7 +6,7 @@
 // thérapeute : lui seul la reçoit et négocie avec le client.
 //
 // Champs lus (tous optionnels sauf le nom) :
-//   fullname | name, profile_image | photo | avatar, rating, total_reviews,
+//   last_name + first_name | name, profile_image | photo | avatar, rating, total_reviews,
 //   experience_years, price_suggested | base_price, distance_km, reason,
 //   availability
 
@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { colors, spacing, typography } from '../../theme';
 import { formatAr } from '../ai/aiHelpers';
+import { getDisplayName } from '../../utils/userName';
 
 const Stat = ({ icon, text, color, bg }) => (
   <View style={[styles.stat, { backgroundColor: bg }]}>
@@ -31,7 +32,7 @@ const LockedTherapistCard = ({ therapist }) => {
 
   if (!therapist) return null;
 
-  const name = therapist.fullname || therapist.name || 'Thérapeute';
+  const name = getDisplayName(therapist) || 'Thérapeute';
   const photo =
     therapist.profile_image || therapist.photo || therapist.avatar || null;
   const rating = Number(therapist.rating);

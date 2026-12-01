@@ -38,6 +38,7 @@ import { exportToExcel } from '../../utils/exportExcel';
 
 import { normalizeMediaUrl } from '../../utils/mediaUrl';
 import { toastAdapters } from "../../utils/toast";
+import { getDisplayName } from '../../utils/userName';
 const IS_WEB = Platform.OS === 'web';
 
 // Sur le web : le texte passe à la ligne au lieu d'être coupé ("...")
@@ -449,7 +450,7 @@ const TherapistsScreen = () => {
             ).toLowerCase();
 
           return (
-            therapist.fullname
+            getDisplayName(therapist)
               ?.toLowerCase()
               .includes(q) ||
             therapist.email
@@ -788,7 +789,7 @@ const TherapistsScreen = () => {
         ? 'Mettre en ligne'
         : 'Mettre hors ligne',
       `Voulez-vous mettre ${
-        therapist.fullname ||
+        getDisplayName(therapist) ||
         'ce thérapeute'
       } ${statusText} ?`,
       async () => {
@@ -849,7 +850,7 @@ const TherapistsScreen = () => {
           : 'Désactiver'
       } le compte`,
       `Voulez-vous ${action} le compte de ${
-        therapist.fullname ||
+        getDisplayName(therapist) ||
         'ce thérapeute'
       } ?`,
       async () => {
@@ -902,7 +903,7 @@ const TherapistsScreen = () => {
     confirmAction(
       'Suppression définitive',
       `Voulez-vous supprimer définitivement ${
-        therapist.fullname ||
+        getDisplayName(therapist) ||
         'ce thérapeute'
       } ? Cette action est irréversible.`,
       async () => {
@@ -1022,7 +1023,8 @@ const TherapistsScreen = () => {
         sheetName: 'Thérapeutes',
         columns: [
           { header: 'ID', accessor: (t) => t.id },
-          { header: 'Nom complet', accessor: (t) => t.fullname || '' },
+          { header: 'Nom', accessor: (t) => t.last_name || '' },
+          { header: 'Prénom', accessor: (t) => t.first_name || '' },
           { header: 'Email', accessor: (t) => t.email || '' },
           { header: 'Téléphone', accessor: (t) => t.phone || '' },
           { header: 'CIN', accessor: (t) => t.cin_number || '' },
@@ -1068,7 +1070,7 @@ const TherapistsScreen = () => {
     size = 44,
   }) => {
     const initials =
-      therapist?.fullname
+      getDisplayName(therapist)
         ?.charAt(0)
         ?.toUpperCase() ||
       '?';
@@ -1261,7 +1263,7 @@ const TherapistsScreen = () => {
                 },
               ]}
             >
-              {item.fullname ||
+              {getDisplayName(item) ||
                 'Thérapeute'}
             </Text>
 
@@ -1536,7 +1538,7 @@ const TherapistsScreen = () => {
                   },
                 ]}
               >
-                {item.fullname || 'Thérapeute'}
+                {getDisplayName(item) || 'Thérapeute'}
               </Text>
 
               <StatusBadge
@@ -2570,7 +2572,7 @@ const TherapistsScreen = () => {
             selectedUserForAddress?.id
           }
           userName={
-            selectedUserForAddress?.fullname
+            getDisplayName(selectedUserForAddress)
           }
           onClose={() => {
             setShowAddressModal(

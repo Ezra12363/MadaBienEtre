@@ -15,7 +15,7 @@
 //     sheetName: 'Utilisateurs',
 //     columns: [
 //       { header: 'ID', accessor: (u) => u.id },
-//       { header: 'Nom complet', accessor: (u) => u.fullname || '' },
+//       { header: 'Nom complet', accessor: (u) => getDisplayName(u) },
 //       { header: 'Téléphone', accessor: (u) => u.phone || '' },
 //     ],
 //   });

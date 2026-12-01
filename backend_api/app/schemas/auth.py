@@ -29,7 +29,8 @@ class LoginRequest(BaseModel):
 
 
 class RegisterRequest(BaseModel):
-    fullname: str = Field(..., min_length=2, max_length=100)
+    last_name: str = Field(..., min_length=2, max_length=100)    # Nom
+    first_name: str = Field(..., min_length=2, max_length=100)   # Prénom
     email: EmailStr
     phone: str = Field(..., min_length=8, max_length=25)
     password: str = Field(..., min_length=8)
@@ -122,7 +123,8 @@ class SocialLoginRequest(BaseModel):
     """Connexion / inscription via Google ou Apple (jeton d'identité)."""
     id_token: str = Field(..., min_length=20, description="id_token Google ou identityToken Apple")
     role: str = Field("CLIENT", pattern="^(CLIENT|THERAPIST)$")
-    full_name: Optional[str] = Field(None, max_length=100)
+    last_name: Optional[str] = Field(None, max_length=100)    # Nom (Apple / profil)
+    first_name: Optional[str] = Field(None, max_length=100)   # Prénom (Apple / profil)
 
 
 class SocialToken(Token):
@@ -140,4 +142,4 @@ class LogoutResponse(BaseModel):
 
 
 class RefreshTokenRequest(BaseModel):
-    refresh_token: str
+    refresh_token: str

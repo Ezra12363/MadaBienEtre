@@ -104,7 +104,7 @@ async def invite(db: Session, caller: User, conversation_id: int) -> Dict[str, A
         try:
             from .push_notifications import push_service
             asyncio.create_task(push_service.send_to_user(
-                callee.id, "Appel vocal", f"{caller.fullname} vous appelle",
+                callee.id, "Appel vocal", f"{caller.display_name} vous appelle",
                 {"type": "messenger_call", "call_id": call.id, "conversation_id": conv.id},
                 channel_id="calls",
             ))

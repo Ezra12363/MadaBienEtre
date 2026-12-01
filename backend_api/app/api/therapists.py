@@ -43,8 +43,10 @@ class TherapistSpecialtyItem(BaseModel):
 
 class TherapistCardResponse(BaseModel):
     id: int
-    fullname: Optional[str] = None
-    name: Optional[str] = None  # alias pratique pour le frontend (mobile + web)
+    last_name: Optional[str] = None   # Nom
+    first_name: Optional[str] = None  # Prénom
+    display_name: Optional[str] = None  # last_name + first_name
+    name: Optional[str] = None  # = display_name (alias pratique pour le frontend)
     email: Optional[str] = None
     phone: Optional[str] = None
     role: Optional[str] = None
@@ -148,7 +150,7 @@ async def get_therapists(
             search_term = f"%{search}%"
             query = query.filter(
                 or_(
-                    User.fullname.ilike(search_term),
+                    User.name_search(search_term),
                     User.email.ilike(search_term)
                 )
             )
@@ -256,13 +258,11 @@ async def get_therapists(
 
             result.append({
                 "id": therapist.id,
-                "fullname": therapist.fullname,
-                # ✅ CORRECTIF : le frontend (SearchMassageScreen) cherche
-                # "name" / "full_name" / "fullName" mais jamais "fullname"
-                # (sans underscore/casse) — sans cet alias, toutes les
-                # cartes affichaient "Thérapeute" par défaut au lieu du
-                # vrai nom.
-                "name": therapist.fullname,
+                "last_name": therapist.last_name,
+                "first_name": therapist.first_name,
+                "display_name": therapist.display_name,
+                # Affichage « Nom et prénom » = last_name + first_name
+                "name": therapist.display_name,
                 "email": therapist.email,
                 "phone": therapist.phone,
                 "role": therapist.role,
@@ -359,7 +359,9 @@ async def get_therapist_profile(
         
         return TherapistProfileResponse(
             id=therapist.id,
-            fullname=therapist.fullname,
+            last_name=therapist.last_name,
+            first_name=therapist.first_name,
+            display_name=therapist.display_name,
             email=therapist.email,
             phone=therapist.phone,
             profile_image=therapist.profile_image,
@@ -460,7 +462,7 @@ async def apply_as_therapist(
         
         db.commit()
         
-        logger.info(f"✅ Candidature soumise par {current_user.fullname}")
+        logger.info(f"✅ Candidature soumise par {current_user.display_name}")
         
         return {
             "message": "Candidature soumise avec succès",
@@ -954,7 +956,7 @@ async def admin_update_therapist_specialties(
             generate_certificate_for_therapist(
                 therapist=therapist,
                 admin_id=current_user.id,
-                admin_fullname=current_user.fullname,
+                admin_display_name=current_user.display_name,
                 db=db,
                 specialty=specialty_str,
             )

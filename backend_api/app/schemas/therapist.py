@@ -5,7 +5,8 @@ from typing import Optional, List
 from datetime import datetime
 
 class TherapistBase(BaseModel):
-    fullname: str = Field(..., min_length=2, max_length=100)
+    last_name: str = Field(..., max_length=100)    # Nom
+    first_name: str = Field('', max_length=100)    # Prénom
     email: EmailStr
     phone: str = Field(..., min_length=8, max_length=25)
 
@@ -19,12 +20,15 @@ class TherapistBase(BaseModel):
     service_radius: int = Field(10, ge=1, le=100)
 
 class TherapistCreate(TherapistBase):
+    last_name: str = Field(..., min_length=2, max_length=100)
+    first_name: str = Field(..., min_length=2, max_length=100)
     password: str = Field(..., min_length=8)
     identity_document_url: Optional[str] = None
     certificate_url: Optional[str] = None
 
 class TherapistUpdate(BaseModel):
-    fullname: Optional[str] = Field(None, min_length=2, max_length=100)
+    last_name: Optional[str] = Field(None, min_length=2, max_length=100)    # Nom
+    first_name: Optional[str] = Field(None, min_length=2, max_length=100)   # Prénom
     email: Optional[EmailStr] = None
     phone: Optional[str] = Field(None, max_length=25)
     bio: Optional[str] = Field(None, max_length=1000)
@@ -71,7 +75,9 @@ class TherapistApplicationResponse(BaseModel):
 
 class TherapistListResponse(BaseModel):
     id: int
-    fullname: str
+    last_name: str
+    first_name: str = ''
+    display_name: str = ''
     profile_image: Optional[str]
     rating: float
     total_reviews: int

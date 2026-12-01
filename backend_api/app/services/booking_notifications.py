@@ -176,13 +176,13 @@ def notify_offer_accepted(
     if recipient_role == "therapist":
         title = "Offre acceptée ✅"
         body = (
-            f"{accepted_by.fullname} a accepté votre offre de {price}. "
+            f"{accepted_by.display_name} a accepté votre offre de {price}. "
             f"Massage confirmé le {_when(booking)}."
         )
     else:
         title = "Votre offre a été acceptée ✅"
         body = (
-            f"{accepted_by.fullname} a accepté votre offre de {price}. "
+            f"{accepted_by.display_name} a accepté votre offre de {price}. "
             f"Massage confirmé le {_when(booking)}."
         )
 
@@ -223,7 +223,7 @@ def notify_booking_cancelled(
             _notify(
                 tid,
                 "Réservation annulée par le client ❌",
-                f"{cancelled_by.fullname} a annulé la réservation #{booking.id} "
+                f"{cancelled_by.display_name} a annulé la réservation #{booking.id} "
                 f"({_service_name(booking)}, {_when(booking)}).{reason_txt}",
                 T_CANCELLED, booking, "cancelled_by_client", "therapist",
                 priority="high",
@@ -233,7 +233,7 @@ def notify_booking_cancelled(
         _notify(
             booking.client_id,
             "Réservation annulée par le thérapeute ❌",
-            f"{cancelled_by.fullname} a annulé la réservation #{booking.id} "
+            f"{cancelled_by.display_name} a annulé la réservation #{booking.id} "
             f"({_service_name(booking)}, {_when(booking)}).{reason_txt}",
             T_CANCELLED, booking, "cancelled_by_therapist", "client",
             priority="high",
@@ -262,7 +262,7 @@ def notify_en_route(booking: Booking, therapist_name: Optional[str], eta=None, d
 def notify_massage_started(booking: Booking, therapist: User) -> None:
     _notify(
         booking.client_id, "Massage commencé 💆",
-        f"{therapist.fullname} a commencé votre massage.",
+        f"{therapist.display_name} a commencé votre massage.",
         T_STARTED, booking, "started", "client",
     )
 
@@ -270,7 +270,7 @@ def notify_massage_started(booking: Booking, therapist: User) -> None:
 def notify_massage_completed(booking: Booking, therapist: User) -> None:
     _notify(
         booking.client_id, "Massage terminé ✅",
-        f"Votre massage avec {therapist.fullname} est terminé. "
+        f"Votre massage avec {therapist.display_name} est terminé. "
         "N'oubliez pas de laisser un avis !",
         T_COMPLETED, booking, "completed", "client",
     )
@@ -286,7 +286,7 @@ def notify_booking_accepted_directly(booking: Booking, therapist: User) -> None:
     """Le thérapeute accepte directement la demande (statut -> confirmed)."""
     _notify(
         booking.client_id, "Réservation acceptée ✅",
-        f"{therapist.fullname} a accepté votre demande du {_when(booking)}.",
+        f"{therapist.display_name} a accepté votre demande du {_when(booking)}.",
         T_CONFIRMED, booking, "accepted", "client",
     )
 
@@ -353,7 +353,7 @@ def _send_reminder(db: Session, booking: Booking, user_id: int, role: str, key: 
     delta = _humanize_delta(minutes_left)
 
     if role == "therapist":
-        who = booking.client.fullname if getattr(booking, "client", None) else "le client"
+        who = booking.client.display_name if getattr(booking, "client", None) else "le client"
         if key == "now":
             title = "⏰ C'est l'heure du massage"
             body = f"Votre séance #{booking.id} avec {who} est prévue maintenant ({when}). Pensez à démarrer le trajet."
@@ -361,7 +361,7 @@ def _send_reminder(db: Session, booking: Booking, user_id: int, role: str, key: 
             title = f"⏰ Rappel : massage {delta}"
             body = f"{service} avec {who} le {when}. Adresse : {(booking.address or '')[:90]}"
     else:
-        who = booking.therapist.fullname if getattr(booking, "therapist", None) else "votre thérapeute"
+        who = booking.therapist.display_name if getattr(booking, "therapist", None) else "votre thérapeute"
         if key == "now":
             title = "⏰ Votre massage est prévu maintenant"
             body = f"{who} est attendu(e) pour votre {service} ({when})."

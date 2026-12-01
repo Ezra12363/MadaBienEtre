@@ -34,11 +34,12 @@ import { API_URL } from '../../config/env';
 import { exportToExcel } from '../../utils/exportExcel';
 import PhoneInput from '../../components/common/PhoneInput';
 import PasswordInput from '../../components/common/PasswordInput';
-import { maskFullname, maskEmail, isValidEmail } from '../../utils/inputMasks';
+import { maskPersonName, maskEmail, isValidEmail } from '../../utils/inputMasks';
 import { validatePhoneNumber } from '../../utils/phone';
 
 import { normalizeMediaUrl } from '../../utils/mediaUrl';
 import { toastAdapters } from "../../utils/toast";
+import { getDisplayName } from '../../utils/userName';
 const IS_WEB = Platform.OS === 'web';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -88,7 +89,8 @@ const UsersScreen = () => {
   const [showUserModal, setShowUserModal] = useState(false);
   const [editMode, setEditMode] = useState(false);
   const [editData, setEditData] = useState({
-    fullname: '',
+    last_name: '',
+    first_name: '',
     email: '',
     phone: '',
     bio: '',
@@ -96,7 +98,8 @@ const UsersScreen = () => {
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [createData, setCreateData] = useState({
-    fullname: '',
+    last_name: '',
+    first_name: '',
     email: '',
     phone: '',
     password: '',
@@ -414,7 +417,8 @@ const UsersScreen = () => {
       const q = query.toLowerCase().trim();
       result = result.filter(
         (u) =>
-          (u.fullname && u.fullname.toLowerCase().includes(q)) ||
+          (getDisplayName(u) && getDisplayName(u).toLowerCase().includes(q)) ||
+          (`${u.first_name || ''} ${u.last_name || ''}`.toLowerCase().includes(q)) ||
           (u.email && u.email.toLowerCase().includes(q)) ||
           (u.phone && u.phone.includes(q))
       );
@@ -633,7 +637,8 @@ const UsersScreen = () => {
 
   const resetCreateForm = () => {
     setCreateData({
-      fullname: '',
+      last_name: '',
+      first_name: '',
       email: '',
       phone: '',
       password: '',
@@ -668,18 +673,24 @@ const UsersScreen = () => {
   const handleCreateUser = async () => {
     if (creating) return;
 
-    const fullname = createData.fullname.trim();
+    const lastName = createData.last_name.trim();
+    const firstName = createData.first_name.trim();
     const email = createData.email.trim().toLowerCase();
     const phone = createData.phone; // déjà au format international (+261341234567)
     const password = createData.password;
 
-    if (!fullname || !email || !phone || !password) {
+    if (!lastName || !firstName || !email || !phone || !password) {
       setCreateError('Veuillez remplir tous les champs.');
       return;
     }
 
-    if (fullname.length < 2) {
-      setCreateError('Le nom complet doit contenir au moins 2 caractères.');
+    if (lastName.length < 2) {
+      setCreateError('Le nom doit contenir au moins 2 caractères.');
+      return;
+    }
+
+    if (firstName.length < 2) {
+      setCreateError('Le prénom doit contenir au moins 2 caractères.');
       return;
     }
 
@@ -704,7 +715,8 @@ const UsersScreen = () => {
 
     try {
       await adminService.createUser({
-        fullname,
+        last_name: lastName,
+        first_name: firstName,
         email,
         phone,
         password,
@@ -739,7 +751,8 @@ const UsersScreen = () => {
 
     try {
       const updateData = {
-        fullname: editData.fullname || selectedUser.fullname,
+        last_name: editData.last_name || selectedUser.last_name,
+        first_name: editData.first_name || selectedUser.first_name,
         email: editData.email || selectedUser.email,
         phone: editData.phone || selectedUser.phone,
         bio: editData.bio || selectedUser.bio,
@@ -773,7 +786,7 @@ const UsersScreen = () => {
 
     showConfirmModal({
       title: newStatus ? 'Activer le compte' : 'Désactiver le compte',
-      message: `Voulez-vous ${action} le compte de ${targetUser.fullname || 'cet utilisateur'} ?`,
+      message: `Voulez-vous ${action} le compte de ${getDisplayName(targetUser) || 'cet utilisateur'} ?`,
       confirmText: newStatus ? 'Activer' : 'Désactiver',
       cancelText: 'Annuler',
       destructive: !newStatus,
@@ -810,7 +823,7 @@ const UsersScreen = () => {
 
     showConfirmModal({
       title: '🔑 Réinitialiser le mot de passe',
-      message: `Voulez-vous réinitialiser le mot de passe de ${targetUser.fullname || 'cet utilisateur'} ?\n\nUn nouveau mot de passe sera généré.`,
+      message: `Voulez-vous réinitialiser le mot de passe de ${getDisplayName(targetUser) || 'cet utilisateur'} ?\n\nUn nouveau mot de passe sera généré.`,
       confirmText: 'Réinitialiser',
       cancelText: 'Annuler',
       destructive: false,
@@ -862,7 +875,7 @@ const UsersScreen = () => {
 
     showConfirmModal({
       title: '⚠️ Suppression définitive',
-      message: `Voulez-vous supprimer définitivement ${targetUser.fullname || 'cet utilisateur'} ?\n\nCette action est irréversible !`,
+      message: `Voulez-vous supprimer définitivement ${getDisplayName(targetUser) || 'cet utilisateur'} ?\n\nCette action est irréversible !`,
       confirmText: 'Supprimer',
       cancelText: 'Annuler',
       destructive: true,
@@ -915,7 +928,7 @@ const UsersScreen = () => {
     setRoleTarget(null);
     if (!targetUser?.id || newRole === targetUser.role) return;
 
-    const name = targetUser.fullname || 'cet utilisateur';
+    const name = getDisplayName(targetUser) || 'cet utilisateur';
     const extra =
       newRole === 'ADMIN'
         ? "\n\n⚠️ Ce compte aura un accès complet à l'administration."
@@ -1044,7 +1057,8 @@ const UsersScreen = () => {
         sheetName: 'Utilisateurs',
         columns: [
           { header: 'ID', accessor: (u) => u.id },
-          { header: 'Nom complet', accessor: (u) => u.fullname || '' },
+          { header: 'Nom', accessor: (u) => u.last_name || '' },
+          { header: 'Prénom', accessor: (u) => u.first_name || '' },
           { header: 'Email', accessor: (u) => u.email || '' },
           { header: 'Téléphone', accessor: (u) => u.phone || '' },
           { header: 'Rôle', accessor: (u) => roleLabel(u.role) },
@@ -1112,7 +1126,7 @@ const UsersScreen = () => {
   ========================================================== */
 
   const Avatar = ({ user: avatarUser, size = 44 }) => {
-    const initials = avatarUser?.fullname?.charAt(0)?.toUpperCase() || '?';
+    const initials = getDisplayName(avatarUser)?.charAt(0)?.toUpperCase() || '?';
     const roleColor = getRoleColor(avatarUser?.role);
 
     return (
@@ -1240,7 +1254,7 @@ const UsersScreen = () => {
                 },
               ]}
             >
-              {item.fullname || 'Utilisateur'}
+              {getDisplayName(item) || 'Utilisateur'}
             </Text>
             <Text
               style={[{ fontFamily: typography.fontFamily.regular }, 
@@ -1448,7 +1462,7 @@ const UsersScreen = () => {
                   },
                 ]}
               >
-                {item.fullname || 'Utilisateur'}
+                {getDisplayName(item) || 'Utilisateur'}
                 {isDeleted && <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.deletedTag]}> (Supprimé)</Text>}
               </Text>
 
@@ -2198,7 +2212,7 @@ const UsersScreen = () => {
                         },
                       ]}
                     >
-                      Nom complet *
+                      Nom *
                     </Text>
                     <TextInput
                       style={[{ fontFamily: typography.fontFamily.regular }, 
@@ -2208,11 +2222,41 @@ const UsersScreen = () => {
                           borderColor: themeColors.border || '#E0E0E0',
                         },
                       ]}
-                      value={createData.fullname}
+                      value={createData.last_name}
                       onChangeText={(text) =>
-                        setCreateData({ ...createData, fullname: maskFullname(text) })
+                        setCreateData({ ...createData, last_name: maskPersonName(text) })
                       }
-                      placeholder="Nom complet"
+                      placeholder="Nom"
+                      placeholderTextColor={themeColors.textSecondary}
+                      autoCapitalize="words"
+                      maxLength={100}
+                    />
+                  </View>
+
+                  <View style={styles.editField}>
+                    <Text
+                      style={[{ fontFamily: typography.fontFamily.regular }, 
+                        styles.editLabel,
+                        {
+                          color: themeColors.textSecondary,
+                        },
+                      ]}
+                    >
+                      Prénom *
+                    </Text>
+                    <TextInput
+                      style={[{ fontFamily: typography.fontFamily.regular }, 
+                        styles.editInput,
+                        {
+                          color: themeColors.text,
+                          borderColor: themeColors.border || '#E0E0E0',
+                        },
+                      ]}
+                      value={createData.first_name}
+                      onChangeText={(text) =>
+                        setCreateData({ ...createData, first_name: maskPersonName(text) })
+                      }
+                      placeholder="Prénom"
                       placeholderTextColor={themeColors.textSecondary}
                       autoCapitalize="words"
                       maxLength={100}
@@ -2394,7 +2438,7 @@ const UsersScreen = () => {
         <AdminUserAddressModal
           visible={showAddressModal}
           userId={selectedUserForAddress?.id}
-          userName={selectedUserForAddress?.fullname}
+          userName={getDisplayName(selectedUserForAddress)}
           onClose={() => {
             setShowAddressModal(false);
             setSelectedUserForAddress(null);
@@ -2429,7 +2473,7 @@ const UsersScreen = () => {
                 Modifier le rôle
               </Text>
               <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.confirmMessage, { color: themeColors.textSecondary }]}>
-                {roleTarget?.fullname || 'Utilisateur'} — rôle actuel : {getRoleLabel(roleTarget?.role)}
+                {getDisplayName(roleTarget) || 'Utilisateur'} — rôle actuel : {getRoleLabel(roleTarget?.role)}
               </Text>
 
               <View style={styles.rolePickerList}>

@@ -22,6 +22,7 @@ import { colors, typography } from '../../theme';
 import massageTypeService from '../../services/massageTypeService';
 import { ViewableImage } from '../../components/common/ImageViewerModal';
 
+import { getDisplayName } from '../../utils/userName';
 const PRIMARY = colors.primary || '#2E8B57';
 const PRIMARY_DARK = '#2E8B57';
 
@@ -122,9 +123,7 @@ export const normalizeTherapistPost = (raw, index, massageTypes) => {
   const user = raw?.user || raw?.profile || raw?.account || {};
   const name = String(
     firstOf(
-      raw?.name, raw?.fullname, raw?.full_name, raw?.display_name,
-      user?.name, user?.fullname,
-      [raw?.first_name || user?.first_name, raw?.last_name || user?.last_name].filter(Boolean).join(' '),
+      getDisplayName(raw), getDisplayName(user),
       'Thérapeute'
     )
   );

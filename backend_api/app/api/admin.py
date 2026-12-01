@@ -10,6 +10,7 @@ from pathlib import Path
 import uuid  # ✅ Ajouté : noms de fichiers uniques pour les images uploadées
 # import 
 from ..models.massage import MassageType
+from ..core.user_name import name_fields
 from ..schemas.massage import MassageTypeCreate, MassageTypeUpdate, MassageTypeResponse
 from ..core.database import get_db
 from ..core.dependencies import get_current_admin
@@ -46,7 +47,7 @@ def _therapist_payload(t: User) -> dict:
     """Dossier complet d'un thérapeute (liste des demandes + page de détail)."""
     return {
         "id": t.id,
-        "fullname": t.fullname,
+        **name_fields(t),
         "email": t.email,
         "phone": t.phone,
         "bio": t.bio,
@@ -207,7 +208,7 @@ async def approve_therapist(
         certificate = generate_certificate_for_therapist(
             therapist=therapist,
             admin_id=current_user.id,
-            admin_fullname=current_user.fullname,
+            admin_display_name=current_user.display_name,
             db=db,
             specialty=specialty_str,  # ✅ NOUVEAU
         )
@@ -563,7 +564,7 @@ async def get_user_address(
 
     return {
         "id": user.id,
-        "fullname": user.fullname,
+        **name_fields(user),
         "role": user.role,
         "address": user.address,
         "latitude": float(user.latitude) if user.latitude is not None else None,
@@ -660,7 +661,7 @@ async def get_therapist_certificate_info(
         # Récupérer le nom de l'admin qui a validé
         verifier_name = None
         if certificate.verifier:
-            verifier_name = certificate.verifier.fullname
+            verifier_name = certificate.verifier.display_name
         
         certificate_info = {
             "certificate_number": certificate.certificate_number,
@@ -675,7 +676,7 @@ async def get_therapist_certificate_info(
     
     return {
         "therapist_id": therapist_id,
-        "therapist_name": therapist.fullname,
+        "therapist_name": therapist.display_name,
         "certificate": certificate_info,
         "cin_url": cin_url
     }
@@ -1033,7 +1034,7 @@ async def create_massage_type(
             detail=f"Erreur lors de la création du type de massage : {exc}"
         )
 
-    logger.info(f"✅ Type de massage créé par {current_user.fullname}: {new_type.name}")
+    logger.info(f"✅ Type de massage créé par {current_user.display_name}: {new_type.name}")
     return new_type
 
 
@@ -1132,7 +1133,7 @@ async def update_massage_type(
             detail=f"Erreur lors de la mise à jour du type de massage : {exc}"
         )
 
-    logger.info(f"✅ Type de massage {type_id} mis à jour par {current_user.fullname}")
+    logger.info(f"✅ Type de massage {type_id} mis à jour par {current_user.display_name}")
     return type_obj
 
 
@@ -1160,5 +1161,5 @@ async def delete_massage_type(
         message = "Type de massage désactivé"
 
     db.commit()
-    logger.info(f"✅ Type de massage {type_id} {message} par {current_user.fullname}")
+    logger.info(f"✅ Type de massage {type_id} {message} par {current_user.display_name}")
     return {"message": message}

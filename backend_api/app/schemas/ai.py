@@ -55,7 +55,9 @@ class AIRecommendationResponse(BaseModel):
     rating: float
     availability: bool
     # Champs complémentaires (affichage)
-    fullname: Optional[str] = None
+    last_name: Optional[str] = None
+    first_name: Optional[str] = None
+    display_name: Optional[str] = None
     total_reviews: int = 0
     price_suggested: Optional[float] = None
     available_in_min: Optional[int] = None

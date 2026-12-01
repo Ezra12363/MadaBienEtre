@@ -22,6 +22,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..core.config import settings
+from ..core.user_name import user_display_name
 from ..core.database import get_db
 from ..core.dependencies import get_current_admin, get_current_user
 from ..models.booking import Booking
@@ -210,7 +211,7 @@ def _receipt_context(db: Session, payment: Payment) -> Dict[str, Any]:
         "method": payment.method,
         "provider": payment.provider,
         "method_label": receipt_service.method_label(payment.method, payment.provider),
-        "payer_name": payment.payer_name or getattr(client, "fullname", None),
+        "payer_name": payment.payer_name or user_display_name(client),
         "payer_phone": payment.payer_phone,
         "paid_at": paid_at,
         "paid_at_label": receipt_service.fmt_dt(paid_at),
@@ -218,8 +219,8 @@ def _receipt_context(db: Session, payment: Payment) -> Dict[str, Any]:
         "booking_id": payment.booking_id,
         "service_name": service or "Massage",
         "scheduled_label": receipt_service.fmt_dt(scheduled, convert=False) if scheduled else None,
-        "client_name": getattr(client, "fullname", "") or "—",
-        "therapist_name": getattr(therapist, "fullname", "") or "—",
+        "client_name": user_display_name(client) or "—",
+        "therapist_name": user_display_name(therapist) or "—",
         "commission_rate": meta.get("commission_rate"),
         "commission_amount": meta.get("commission_amount"),
         "net_amount": meta.get("net_amount"),
@@ -375,7 +376,7 @@ async def initiate_payment(
         method=body.method,
         provider=provider,
         status="pending",
-        payer_name=current_user.fullname,
+        payer_name=current_user.display_name,
         payer_phone=phone or getattr(current_user, "phone", None),
         payer_email=getattr(current_user, "email", None),
     )
@@ -400,7 +401,7 @@ async def initiate_payment(
                 payment_id=payment.id,
                 booking_id=booking.id,
                 phone=phone,
-                payer_name=current_user.fullname,
+                payer_name=current_user.display_name,
                 payer_email=getattr(current_user, "email", None),
                 saved_card=saved_card,
                 return_url=body.return_url,
@@ -411,7 +412,7 @@ async def initiate_payment(
             payment.transaction_id = payment.transaction_id or f"FAIL-{payment.id}-{int(time.time())}"
             payment.payment_data = {"error": str(exc)}
             db.commit()
-            pn.payment_failed(payment, current_user.fullname or "Le client", str(exc))
+            pn.payment_failed(payment, current_user.display_name or "Le client", str(exc))
             raise HTTPException(502, str(exc))
         payment.transaction_id = result["transaction_id"]
         payment.provider = result.get("provider") or payment.provider
@@ -427,7 +428,7 @@ async def initiate_payment(
     pn.payment_initiated(
         payment,
         booking.therapist_id,
-        current_user.fullname or "Le client",
+        current_user.display_name or "Le client",
         receipt_service.method_label(payment.method, payment.provider),
     )
 
@@ -443,7 +444,7 @@ async def initiate_payment(
     if payment.status in ("pending", "processing") and payment.method != "cash":
         pn.payment_pending(
             payment,
-            current_user.fullname or "Le client",
+            current_user.display_name or "Le client",
             receipt_service.method_label(payment.method, payment.provider),
         )
 
@@ -520,7 +521,7 @@ async def client_sent(
         db.commit()
         db.refresh(payment)
         booking = db.query(Booking).filter(Booking.id == payment.booking_id).first()
-        pn.client_sent_cash(payment, getattr(booking, "therapist_id", None), current_user.fullname or "Le client")
+        pn.client_sent_cash(payment, getattr(booking, "therapist_id", None), current_user.display_name or "Le client")
     return _serialize(payment)
 
 
@@ -857,7 +858,7 @@ async def request_refund(
     payment.payment_metadata = meta
     db.commit()
     db.refresh(payment)
-    pn.refund_requested(payment, current_user.fullname or "Le client", reason)
+    pn.refund_requested(payment, current_user.display_name or "Le client", reason)
     return _serialize(payment)
 
 
@@ -887,8 +888,8 @@ def _admin_row(db: Session, p: Payment) -> Dict[str, Any]:
         if booking and booking.therapist_id
         else None
     )
-    data["client_name"] = getattr(client, "fullname", None)
-    data["therapist_name"] = getattr(therapist, "fullname", None)
+    data["client_name"] = user_display_name(client)
+    data["therapist_name"] = user_display_name(therapist)
     return data
 
 
@@ -968,7 +969,7 @@ async def admin_stats(
             t["commission"] += comm
             t["count"] += 1
     top = sorted(therapists.values(), key=lambda x: x["gross"], reverse=True)[:5]
-    names = {u.id: u.fullname for u in db.query(User).filter(User.id.in_({t["therapist_id"] for t in top} or {0})).all()}
+    names = {u.id: u.display_name for u in db.query(User).filter(User.id.in_({t["therapist_id"] for t in top} or {0})).all()}
     for t in top:
         t["name"] = names.get(t["therapist_id"])
 

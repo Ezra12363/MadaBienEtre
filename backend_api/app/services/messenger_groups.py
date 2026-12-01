@@ -54,7 +54,7 @@ def _check_addable(db: Session, actor: User, users: List[User], wanted_ids: Iter
             continue
         ok, why = perm.can_start_direct(db, actor, u)
         if not ok:
-            raise HTTPException(403, f"Vous ne pouvez pas ajouter {u.fullname} au groupe : {why}")
+            raise HTTPException(403, f"Vous ne pouvez pas ajouter {u.display_name} au groupe : {why}")
 
 
 async def _system_message(db: Session, conv: MessengerConversation, actor: User, text: str) -> None:
@@ -255,7 +255,7 @@ async def add_members(
     added = _add_members(db, conv, users)
     db.refresh(conv)
     if added:
-        names = ", ".join(u.fullname for u in added[:3]) + (f" et {len(added) - 3} autres" if len(added) > 3 else "")
+        names = ", ".join(u.display_name for u in added[:3]) + (f" et {len(added) - 3} autres" if len(added) > 3 else "")
         await _system_message(db, conv, admin, f"{names} {'a été ajouté(e)' if len(added) == 1 else 'ont été ajoutés'}.")
         for u in added:
             await hub.send_to_user(u.id, {"type": "conversation_updated", "conversation_id": conv.id})
@@ -272,7 +272,7 @@ async def remove_member(db: Session, admin: User, conv_id: int, user_id: int) ->
     # ✏️ NOUVEAU : un propriétaire client / thérapeute ne peut pas retirer un administrateur
     if not perm.is_admin(admin) and member.user is not None and perm.is_admin(member.user):
         raise HTTPException(403, "Vous ne pouvez pas retirer un administrateur du groupe.")
-    name = member.user.fullname if member.user else "Un membre"
+    name = member.user.display_name if member.user else "Un membre"
     member.left_at = datetime.utcnow()
     db.commit()
     await hub.send_to_user(user_id, {"type": "conversation_removed", "conversation_id": conv.id})
@@ -317,7 +317,7 @@ async def leave_group(db: Session, user: User, conv_id: int) -> Dict[str, Any]:
             new_owner.role = "owner"
     db.commit()
     await hub.send_to_user(user.id, {"type": "conversation_removed", "conversation_id": conv.id})
-    await _system_message(db, conv, user, f"{user.fullname} a quitté le groupe.")
+    await _system_message(db, conv, user, f"{user.display_name} a quitté le groupe.")
     if new_owner is not None:
         await hub.send_to_users(svc.active_member_ids(conv), {"type": "conversation_updated", "conversation_id": conv.id})
     return {"success": True}

@@ -243,7 +243,7 @@ def send_email(
         logger.error("Email sending failed (%s): %s", to_email, e)
     return False
 
-def send_otp_email(to_email: str, otp_code: str, fullname: str, reset: bool = False) -> bool:
+def send_otp_email(to_email: str, otp_code: str, user_name: str, reset: bool = False) -> bool:
     """Envoyer un email OTP"""
     action = (
         "Vous avez demand&eacute; &agrave; r&eacute;initialiser votre mot de passe."
@@ -252,7 +252,7 @@ def send_otp_email(to_email: str, otp_code: str, fullname: str, reset: bool = Fa
     )
     html_content = render_email(
         "Code de vérification",
-        f"<p>Bonjour <strong>{esc(fullname)}</strong>,</p><p>Votre code de v&eacute;rification est :</p>",
+        f"<p>Bonjour <strong>{esc(user_name)}</strong>,</p><p>Votre code de v&eacute;rification est :</p>",
         code=otp_code,
         footer_html=(
             f"<p>Ce code est valable pendant <strong>{settings.OTP_EXPIRY_MINUTES} minutes</strong>.</p>"
@@ -264,7 +264,7 @@ def send_otp_email(to_email: str, otp_code: str, fullname: str, reset: bool = Fa
     subject = "Mada Bien-être - Code de vérification" if not reset else "Mada Bien-être - Réinitialisation du mot de passe"
     intro = "Pour réinitialiser votre mot de passe" if reset else "Pour vérifier votre compte"
     text_content = (
-        f"Bonjour {fullname},\n\n{intro}, utilisez le code : {otp_code}\n"
+        f"Bonjour {user_name},\n\n{intro}, utilisez le code : {otp_code}\n"
         f"Ce code expire dans {settings.OTP_EXPIRY_MINUTES} minutes.\n\n"
         "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n\nMada Bien-être"
     )
@@ -280,7 +280,7 @@ def send_emergency_email(
 ) -> bool:
     """Envoyer un email d'urgence"""
     rows = {
-        "Utilisateur": user.fullname,
+        "Utilisateur": user.display_name,
         "Téléphone": user.phone,
         "Email": user.email,
         "Type": alert_type,
@@ -318,7 +318,7 @@ def send_emergency_email(
 
 def send_booking_confirmation_email(
     to_email: str,
-    fullname: str,
+    user_name: str,
     massage_type: str,
     date: str,
     duration: int,
@@ -327,7 +327,7 @@ def send_booking_confirmation_email(
     """Envoyer un email de confirmation de réservation"""
     html_content = render_email(
         "Confirmation de réservation",
-        f"<p>Bonjour <strong>{esc(fullname)}</strong>,</p><p>Votre réservation a été confirmée avec succès !</p>",
+        f"<p>Bonjour <strong>{esc(user_name)}</strong>,</p><p>Votre réservation a été confirmée avec succès !</p>",
         rows={"Type": massage_type, "Date": date, "Durée": f"{duration} minutes", "Prix": f"{price} Ar"},
         footer_html="<p>Vous pouvez suivre votre réservation dans l'application.</p>",
     )

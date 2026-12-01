@@ -12,6 +12,7 @@ import { useTheme } from '../../context/ThemeContext';
 import messengerService from '../../services/messengerService';
 import { formatListTime } from '../../utils/chatUi';
 import { typography } from '../../theme';
+import { getDisplayName } from '../../utils/userName';
 
 const MessengerSearchScreen = ({ navigation, route }) => {
   const scopeId = route.params?.conversationId;
@@ -62,7 +63,7 @@ const MessengerSearchScreen = ({ navigation, route }) => {
           <TouchableOpacity style={[styles.row, { backgroundColor: palette.surface, borderColor: palette.border }]} onPress={() => openRow(r)}>
             <Ionicons name={r.kind === 'conv' ? 'chatbubbles' : 'chatbubble-ellipses-outline'} size={22} color={palette.primary} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: typography.fontFamily.bold, color: palette.text, fontWeight: '700' }} numberOfLines={1}>{r.kind === 'conv' ? r.c.title : r.m.conversation_title || r.m.sender?.fullname}</Text>
+              <Text style={{ fontFamily: typography.fontFamily.bold, color: palette.text, fontWeight: '700' }} numberOfLines={1}>{r.kind === 'conv' ? r.c.title : r.m.conversation_title || getDisplayName(r.m.sender)}</Text>
               <Text style={[{ fontFamily: typography.fontFamily.regular }, { color: palette.textSecondary }]} numberOfLines={2}>
                 {r.kind === 'conv' ? (r.c.last_message?.preview || 'Conversation') : (r.m.content || r.m.attachment?.name)}
               </Text>

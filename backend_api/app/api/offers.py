@@ -174,7 +174,7 @@ def _serialize(
         "created_at": offer.created_at,
         "expires_at": offer.expires_at,
         "user_name": (
-            offer.user.fullname
+            offer.user.display_name
             if getattr(offer, "user", None)
             else None
         ),
@@ -560,7 +560,7 @@ async def create_offer(
                 recipient_id,
                 "Nouvelle offre de prix",
                 (
-                    f"{current_user.fullname} propose "
+                    f"{current_user.display_name} propose "
                     f"{float(data.price_offered):,.0f} Ar"
                 ),
                 "new_offer",
@@ -1144,7 +1144,7 @@ async def reject_offer(
         send_notification(
             offer.user_id,
             "Offre refusée",
-            f"{current_user.fullname} a refusé votre offre. Vous pouvez en proposer une autre.",
+            f"{current_user.display_name} a refusé votre offre. Vous pouvez en proposer une autre.",
             "offer_rejected",
             {
                 "booking_id": booking.id,
@@ -1467,7 +1467,7 @@ async def counter_offer(
             original.user_id,
             "Nouvelle contre-offre",
             (
-                f"{current_user.fullname} propose "
+                f"{current_user.display_name} propose "
                 f"{float(data.counter_price):,.0f} Ar"
             ),
             "counter_offer",

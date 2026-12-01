@@ -43,7 +43,7 @@ def _load_user_data(user_id: int) -> Dict[str, Any]:
         try:
             u = db.query(User).filter(User.id == user_id).first()
             if u:
-                return {"email": u.email, "phone": u.phone, "fullname": u.fullname}
+                return {"email": u.email, "phone": u.phone, "user_name": u.display_name}
         finally:
             db.close()
     except Exception:  # noqa: BLE001
@@ -88,7 +88,7 @@ class NotificationFactory:
         if wants(NotificationChannel.EMAIL) and user_email:
             try:
                 results["email"] = bool(await NotificationFactory._send_email_notification(
-                    notification_type, user_email, user_data.get("fullname", "Utilisateur"), **kwargs
+                    notification_type, user_email, user_data.get("user_name", "Utilisateur"), **kwargs
                 ))
             except Exception as e:  # noqa: BLE001
                 logger.error("Email notification failed: %s", e)
@@ -105,36 +105,36 @@ class NotificationFactory:
 
     @staticmethod
     async def _send_email_notification(
-        notification_type: NotificationType, email: str, fullname: str, **kwargs
+        notification_type: NotificationType, email: str, user_name: str, **kwargs
     ) -> bool:
         t = notification_type
 
         if t == NotificationType.BOOKING_CONFIRMATION:
             return await email_service.send_booking_confirmation(
-                to_email=email, fullname=fullname,
+                to_email=email, user_name=user_name,
                 massage_type=kwargs.get("massage_type", ""), date=kwargs.get("date", ""),
                 duration=kwargs.get("duration", 60), price=kwargs.get("price", 0),
                 therapist_name=kwargs.get("therapist_name", ""),
             )
         if t == NotificationType.BOOKING_CANCELLATION:
             return await email_service.send_booking_cancellation(
-                to_email=email, fullname=fullname,
+                to_email=email, user_name=user_name,
                 massage_type=kwargs.get("massage_type", ""), date=kwargs.get("date", ""),
                 reason=kwargs.get("reason", ""),
             )
         if t == NotificationType.PAYMENT_CONFIRMATION:
             return await email_service.send_payment_confirmation(
-                to_email=email, fullname=fullname, amount=kwargs.get("amount", 0),
+                to_email=email, user_name=user_name, amount=kwargs.get("amount", 0),
                 method=kwargs.get("method", ""), booking_id=kwargs.get("booking_id", 0),
             )
         if t == NotificationType.SOS_ALERT:
             return await email_service.send_sos_alert(
-                to_email=email, fullname=fullname, phone=kwargs.get("phone", ""),
+                to_email=email, user_name=user_name, phone=kwargs.get("phone", ""),
                 location=kwargs.get("location", ""), alert_type=kwargs.get("alert_type", ""),
                 timestamp=kwargs.get("timestamp", ""),
             )
         if t == NotificationType.THERAPIST_APPROVED:
-            return await email_service.send_therapist_approved(to_email=email, fullname=fullname)
+            return await email_service.send_therapist_approved(to_email=email, user_name=user_name)
 
         # Email générique : `send_email` n'existait pas -> on passe par email_service
         sender = getattr(email_service, "send_email", None)
@@ -165,7 +165,7 @@ class NotificationFactory:
                 date=kwargs.get("date", ""), time=kwargs.get("time", ""))
         if t == NotificationType.SOS_ALERT:
             return await sms_service.send_sos_alert(
-                phone=phone, user_name=kwargs.get("fullname", ""), location=kwargs.get("location", ""))
+                phone=phone, user_name=kwargs.get("user_name", ""), location=kwargs.get("location", ""))
         if t == NotificationType.OTP:
             return await sms_service.send_otp(phone=phone, otp_code=kwargs.get("otp_code", ""))
 

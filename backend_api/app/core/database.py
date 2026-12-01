@@ -56,6 +56,9 @@ def get_db() -> Generator[Session, None, None]:
 
 def init_database():
     """Mamorona ny tables rehetra"""
+    # ✅ Utilisateurs : fullname -> last_name + first_name (avant create_all/index éventuels)
+    from .user_name_migration import ensure_user_name_schema
+    ensure_user_name_schema(engine)
     Base.metadata.create_all(bind=engine)
     # ✅ Avis : ajoute les colonnes de modération si la table existait déjà
     from .review_migration import ensure_review_schema

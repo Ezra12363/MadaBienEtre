@@ -71,7 +71,7 @@ class NotificationFactory:
                 success = await NotificationFactory._send_email_notification(
                     notification_type,
                     user_email,
-                    user_data.get("fullname", "Utilisateur"),
+                    user_data.get("user_name", "Utilisateur"),
                     **kwargs
                 )
                 results["email"] = success
@@ -100,7 +100,7 @@ class NotificationFactory:
     async def _send_email_notification(
         notification_type: NotificationType,
         email: str,
-        fullname: str,
+        user_name: str,
         **kwargs
     ) -> bool:
         """Envoyer une notification par email selon le type"""
@@ -108,7 +108,7 @@ class NotificationFactory:
         if notification_type == NotificationType.BOOKING_CONFIRMATION:
             return await email_service.send_booking_confirmation(
                 to_email=email,
-                fullname=fullname,
+                user_name=user_name,
                 massage_type=kwargs.get("massage_type", ""),
                 date=kwargs.get("date", ""),
                 duration=kwargs.get("duration", 60),
@@ -119,7 +119,7 @@ class NotificationFactory:
         elif notification_type == NotificationType.BOOKING_CANCELLATION:
             return await email_service.send_booking_cancellation(
                 to_email=email,
-                fullname=fullname,
+                user_name=user_name,
                 massage_type=kwargs.get("massage_type", ""),
                 date=kwargs.get("date", ""),
                 reason=kwargs.get("reason", "")
@@ -128,7 +128,7 @@ class NotificationFactory:
         elif notification_type == NotificationType.PAYMENT_CONFIRMATION:
             return await email_service.send_payment_confirmation(
                 to_email=email,
-                fullname=fullname,
+                user_name=user_name,
                 amount=kwargs.get("amount", 0),
                 method=kwargs.get("method", ""),
                 booking_id=kwargs.get("booking_id", 0)
@@ -137,7 +137,7 @@ class NotificationFactory:
         elif notification_type == NotificationType.SOS_ALERT:
             return await email_service.send_sos_alert(
                 to_email=email,
-                fullname=fullname,
+                user_name=user_name,
                 phone=kwargs.get("phone", ""),
                 location=kwargs.get("location", ""),
                 alert_type=kwargs.get("alert_type", ""),
@@ -147,7 +147,7 @@ class NotificationFactory:
         elif notification_type == NotificationType.THERAPIST_APPROVED:
             return await email_service.send_therapist_approved(
                 to_email=email,
-                fullname=fullname
+                user_name=user_name
             )
         
         else:
@@ -184,7 +184,7 @@ class NotificationFactory:
         elif notification_type == NotificationType.SOS_ALERT:
             return await sms_service.send_sos_alert(
                 phone=phone,
-                user_name=kwargs.get("fullname", ""),
+                user_name=kwargs.get("user_name", ""),
                 location=kwargs.get("location", "")
             )
         

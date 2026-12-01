@@ -69,6 +69,7 @@ import {
 
 import { toastAdapters } from "../../utils/toast";
 import { typography } from '../../theme';
+import { getDisplayName } from '../../utils/userName';
 
 // ============================================================
 // COLORS
@@ -243,12 +244,9 @@ const statusIcon = (status) => {
 
 const getOfferUserName = (offer) => {
   return (
-    offer?.therapist?.fullname ||
-    offer?.therapist?.name ||
-    offer?.client?.fullname ||
-    offer?.client?.name ||
-    offer?.user?.fullname ||
-    offer?.user?.name ||
+    getDisplayName(offer?.therapist) ||
+    getDisplayName(offer?.client) ||
+    getDisplayName(offer?.user) ||
     offer?.user_name ||
     offer?.therapist_name ||
     offer?.client_name ||
@@ -418,9 +416,7 @@ export default function OfferScreen({ route, navigation }) {
   const massage = booking?.massage_type || {};
 
   const clientName =
-    client?.fullname ||
-    client?.name ||
-    booking?.client_fullname ||
+    getDisplayName(client) ||
     booking?.client_name ||
     'Client';
 

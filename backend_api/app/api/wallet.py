@@ -20,6 +20,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..core.database import get_db
+from ..core.user_name import user_display_name
 from ..core.dependencies import get_current_admin, get_current_therapist, get_current_user
 from ..core.config import settings
 from ..models.booking import Booking
@@ -166,7 +167,7 @@ def _create_withdrawal(body: WithdrawalCreate, db: Session, user: User) -> Dict[
         w = ws.request_withdrawal(db, user, body.model_dump() if hasattr(body, "model_dump") else body.dict())
     except WalletError as exc:
         raise HTTPException(400, str(exc))
-    out = _w(w, user.fullname)
+    out = _w(w, user.display_name)
     # Solde mis à jour : le montant demandé est déjà DÉDUIT de « available » (bloqué en attente).
     out["wallet_after"] = ws.wallet_summary(db, user.id)
     return out
@@ -269,7 +270,7 @@ async def admin_transactions(
 ):
     rows = db.query(Transaction).order_by(Transaction.id.desc()).limit(limit).all()
     names = {
-        u.id: u.fullname
+        u.id: u.display_name
         for u in db.query(User).filter(User.id.in_({r.user_id for r in rows} or {0})).all()
     }
     return [{**_t(r), "user_id": r.user_id, "user_name": names.get(r.user_id)} for r in rows]
@@ -286,7 +287,7 @@ async def admin_withdrawals(
         q = q.filter(Withdrawal.status == status)
     rows = q.order_by(Withdrawal.id.desc()).limit(500).all()
     names = {
-        u.id: u.fullname
+        u.id: u.display_name
         for u in db.query(User).filter(User.id.in_({r.therapist_id for r in rows} or {0})).all()
     }
     return [_w(r, names.get(r.therapist_id)) for r in rows]
@@ -428,7 +429,7 @@ async def pay_my_commission(
 ):
     try:
         data = body.model_dump() if hasattr(body, "model_dump") else body.dict()
-        out = _cp(ws.pay_commission(db, current_user, data), current_user.fullname)
+        out = _cp(ws.pay_commission(db, current_user, data), current_user.display_name)
         # Solde mis à jour : paiement « wallet » = montant déjà déduit de « available ».
         out["wallet_after"] = ws.wallet_summary(db, current_user.id)
         return out
@@ -537,7 +538,7 @@ def _load_doc(db: Session, kind: str, obj_id: int, user: User):
         if w.status != "completed":
             raise HTTPException(400, "Le reçu n'est disponible qu'une fois le retrait payé.")
         th = th_of(w.therapist_id)
-        doc = receipt_service.withdrawal_doc(w, getattr(th, "fullname", "") or "", getattr(th, "phone", "") or "")
+        doc = receipt_service.withdrawal_doc(w, user_display_name(th) or "", getattr(th, "phone", "") or "")
         return doc, f"recu-retrait-{w.reference or w.id}.pdf"
     c = db.query(CommissionPayment).filter(CommissionPayment.id == obj_id).first()
     if not c or not (_is_admin(user) or c.therapist_id == user.id):
@@ -545,7 +546,7 @@ def _load_doc(db: Session, kind: str, obj_id: int, user: User):
     if c.status != "completed":
         raise HTTPException(400, "Le reçu n'est disponible qu'une fois la commission validée.")
     th = th_of(c.therapist_id)
-    return receipt_service.commission_doc(c, getattr(th, "fullname", "") or ""), f"recu-commission-{c.reference or c.id}.pdf"
+    return receipt_service.commission_doc(c, user_display_name(th) or ""), f"recu-commission-{c.reference or c.id}.pdf"
 
 
 def _wallet_links(request: Request, kind: str, obj_id: int, user_id: int) -> Dict[str, str]:
@@ -664,7 +665,7 @@ async def admin_commissions(
     if status and status != "all":
         q = q.filter(CommissionPayment.status == status)
     rows = q.order_by(CommissionPayment.id.desc()).limit(200).all()
-    names = {u.id: u.fullname for u in db.query(User).filter(User.id.in_({r.therapist_id for r in rows} or {0})).all()}
+    names = {u.id: u.display_name for u in db.query(User).filter(User.id.in_({r.therapist_id for r in rows} or {0})).all()}
     return [_cp(r, names.get(r.therapist_id)) for r in rows]
 
 
@@ -674,7 +675,7 @@ async def admin_commissions_due(
 ):
     """Commission encore due par chaque thérapeute (paiements en espèces)."""
     rows = db.query(TherapistEarnings).filter(TherapistEarnings.pending_commission > 0).all()
-    names = {u.id: u.fullname for u in db.query(User).filter(User.id.in_({r.therapist_id for r in rows} or {0})).all()}
+    names = {u.id: u.display_name for u in db.query(User).filter(User.id.in_({r.therapist_id for r in rows} or {0})).all()}
     return [
         {"therapist_id": r.therapist_id, "therapist_name": names.get(r.therapist_id),
          "due": float(r.pending_commission or 0)}
@@ -794,7 +795,7 @@ async def admin_update_settings(
         try:
             from ..services import payment_notifications as pn
 
-            pn.commission_rate_changed(old_rate, new_rate, current_user.fullname)
+            pn.commission_rate_changed(old_rate, new_rate, current_user.display_name)
         except Exception:  # noqa: BLE001
             logger.exception("Notification de changement de commission non envoyée")
     return {"settings": saved}

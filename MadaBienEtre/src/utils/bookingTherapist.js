@@ -12,6 +12,7 @@
 // Les différentes listes (IA, publications, carte) n'ont pas le même format :
 // on les ramène ici à un format unique.
 
+import { getDisplayName } from './userName';
 const first = (...values) =>
   values.find((v) => v !== undefined && v !== null && v !== '');
 
@@ -48,9 +49,11 @@ export const toBookingTherapist = (raw) => {
   return {
     therapist_id: therapistId,
     id: therapistId,
-    fullname: String(
-      first(raw.fullname, raw.name, raw.full_name, user.fullname, user.name, 'Thérapeute')
+    name: String(
+      first(getDisplayName(raw), getDisplayName(user), 'Thérapeute')
     ),
+    last_name: first(raw.last_name, user.last_name),
+    first_name: first(raw.first_name, user.first_name),
     profile_image:
       first(
         raw.profile_image,

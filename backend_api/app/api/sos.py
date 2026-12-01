@@ -107,7 +107,7 @@ def _alert_dict(alert: SOSAlert, user: Optional[User] = None, booking: Optional[
     return {
         "id": alert.id,
         "user_id": alert.user_id,
-        "user": user.fullname if user else "Inconnu",
+        "user": user.display_name if user else "Inconnu",
         "user_phone": user.phone if user else None,
         "user_email": user.email if user else None,
         "user_role": user.role if user else None,
@@ -135,7 +135,7 @@ def _alert_dict(alert: SOSAlert, user: Optional[User] = None, booking: Optional[
         "resolved_at": alert.resolved_at,
         "cancelled_at": alert.cancelled_at,
         "responded_by": alert.responded_by,
-        "responder": responder.fullname if responder else None,
+        "responder": responder.display_name if responder else None,
         "response_notes": alert.response_notes,
     }
 
@@ -149,7 +149,7 @@ def _enrich(db: Session, alert: SOSAlert) -> dict:
 
 def _append_note(alert: SOSAlert, author: User, text: str) -> None:
     """Journal de suivi : une ligne horodatée par action (colonne response_notes)."""
-    line = f"[{_now().strftime('%Y-%m-%d %H:%M')} UTC] {author.fullname}: {text.strip()}"
+    line = f"[{_now().strftime('%Y-%m-%d %H:%M')} UTC] {author.display_name}: {text.strip()}"
     alert.response_notes = f"{alert.response_notes}\n{line}" if alert.response_notes else line
 
 
@@ -172,7 +172,7 @@ def _notify_contacts_job(user_id: int, alert_id: int, location: str, maps_url: O
         ).all()
         if not user:
             return
-        sms = f"🚨 SOS de {user.fullname} : besoin d'aide. Position : {location}"
+        sms = f"🚨 SOS de {user.display_name} : besoin d'aide. Position : {location}"
         if maps_url:
             sms += f" {maps_url}"
         for c in contacts:
@@ -180,7 +180,7 @@ def _notify_contacts_job(user_id: int, alert_id: int, location: str, maps_url: O
             if c.email:
                 send_email(
                     c.email, "🚨 Alerte SOS - Mada Bien-être",
-                    f"<p><strong>{user.fullname}</strong> a déclenché une alerte SOS "
+                    f"<p><strong>{user.display_name}</strong> a déclenché une alerte SOS "
                     f"et vous a désigné comme contact d'urgence.</p>"
                     f"<p>Position : {location}</p>"
                     + (f'<p><a href="{maps_url}">Ouvrir la carte</a></p>' if maps_url else "")
@@ -266,11 +266,11 @@ async def _create_alert(db: Session, user: User, data: SOSCreate,
     for admin in admins:
         send_notification(
             admin.id, "🚨 ALERTE SOS URGENTE",
-            f"{user.fullname} ({user.role}) — {data.alert_type} — {location}",
+            f"{user.display_name} ({user.role}) — {data.alert_type} — {location}",
             "sos_alert", payload_data, priority="urgent", booking_id=data.booking_id,
         )
     await _ws_to_admins([a.id for a in admins], {
-        "type": "sos_alert", "data": {**payload_data, "user": user.fullname},
+        "type": "sos_alert", "data": {**payload_data, "user": user.display_name},
         "timestamp": _now().isoformat(),
     })
 
@@ -281,7 +281,7 @@ async def _create_alert(db: Session, user: User, data: SOSCreate,
         if other_id and other_id != user.id:
             res = send_notification(
                 other_id, "🚨 Alerte SOS sur votre réservation",
-                f"{user.fullname} a déclenché une alerte SOS (réservation #{booking.id}).",
+                f"{user.display_name} a déclenché une alerte SOS (réservation #{booking.id}).",
                 "sos_alert", payload_data, priority="high", booking_id=booking.id,
             )
             counterpart = res is not None
@@ -297,7 +297,7 @@ async def _create_alert(db: Session, user: User, data: SOSCreate,
         for admin in admins:
             if admin.phone:
                 background.add_task(send_sms, admin.phone,
-                                    f"🚨 URGENT: SOS de {user.fullname} — {location}")
+                                    f"🚨 URGENT: SOS de {user.display_name} — {location}")
 
     return {"alert": alert, "duplicate": False, "admins": len(admins),
             "contacts": n_contacts, "counterpart": counterpart}
@@ -353,7 +353,7 @@ async def cancel_sos_alert(
     for admin in admins:
         send_notification(
             admin.id, "ℹ️ Alerte SOS annulée",
-            f"{current_user.fullname} a annulé son alerte SOS #{alert.id}.",
+            f"{current_user.display_name} a annulé son alerte SOS #{alert.id}.",
             "sos_alert", {"sos_id": alert.id, "cancelled": True}, priority="high",
         )
     await _ws_to_admins([a.id for a in admins], {
@@ -518,7 +518,7 @@ async def _apply_check_status(db: Session, check: SafetyCheck, user: User, booki
         for admin in _active_admins(db):
             send_notification(
                 admin.id, "⚠️ Safety check : attention",
-                f"{user.fullname} signale un souci (réservation #{booking.id}, {check.check_type}).",
+                f"{user.display_name} signale un souci (réservation #{booking.id}, {check.check_type}).",
                 "sos_alert", {"booking_id": booking.id, "safety_check_id": check.id}, priority="high",
                 booking_id=booking.id,
             )
@@ -676,7 +676,7 @@ async def close_sos_alert(
     send_notification(
         alert.user_id, "✅ Alerte SOS résolue",
         msg or "Votre alerte SOS a été traitée par l'équipe Mada Bien-être.",
-        "sos_resolved", {"sos_id": alert.id, "from_admin": current_user.fullname},
+        "sos_resolved", {"sos_id": alert.id, "from_admin": current_user.display_name},
         priority="urgent", booking_id=alert.booking_id,
     )
     return {"message": "SOS alert closed", "sos_id": alert.id, "status": "resolved"}
@@ -696,7 +696,7 @@ async def message_sos_user(sos_id: int, request: SOSMessageRequest,
     db.commit()
     send_notification(
         alert.user_id, "💬 Message de l'équipe SOS", text, "sos_message",
-        {"sos_id": alert.id, "from_admin": current_user.fullname},
+        {"sos_id": alert.id, "from_admin": current_user.display_name},
         priority="urgent", booking_id=alert.booking_id,
     )
     return {"message": "Message envoyé", "sos_id": alert.id}

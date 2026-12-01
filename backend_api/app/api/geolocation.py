@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from ..core.database import get_db
+from ..core.user_name import name_fields
 from ..core.dependencies import get_current_user, get_current_therapist
 from ..models.user import User
 from ..models.booking import Booking
@@ -80,7 +81,7 @@ async def get_nearby_therapists(
         
         result.append({
             "id": therapist.id,
-            "fullname": therapist.fullname,
+            **name_fields(therapist),
             "rating": float(therapist.rating) if therapist.rating else 0,
             "total_reviews": therapist.total_reviews,
             "base_price": float(therapist.base_price) if therapist.base_price else 0,

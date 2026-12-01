@@ -10,7 +10,10 @@ from ..validators.phone import normalize_phone_input
 # ============================================================
 
 class UserBase(BaseModel):
-    fullname: str = Field(..., min_length=2, max_length=100)
+    # Pas de min_length ici : UserBase sert aussi aux RÉPONSES (anciens comptes migrés : prénom vide possible).
+    # Les contraintes strictes sont dans UserCreate.
+    last_name: str = Field(..., max_length=100)    # Nom
+    first_name: str = Field('', max_length=100)    # Prénom
     email: EmailStr
     phone: str = Field(..., min_length=8, max_length=25)
     role: Optional[str] = "CLIENT"
@@ -22,6 +25,8 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
+    last_name: str = Field(..., min_length=2, max_length=100)    # Nom
+    first_name: str = Field(..., min_length=2, max_length=100)   # Prénom
     password: str = Field(..., min_length=8)
 
     @validator('password')
@@ -35,7 +40,8 @@ class UserCreate(UserBase):
 # ✅ UserUpdate AVEC CIN
 # ============================================================
 class UserUpdate(BaseModel):
-    fullname: Optional[str] = Field(None, min_length=2, max_length=100)
+    last_name: Optional[str] = Field(None, min_length=2, max_length=100)    # Nom
+    first_name: Optional[str] = Field(None, min_length=2, max_length=100)   # Prénom
     email: Optional[EmailStr] = None
     phone: Optional[str] = Field(None, max_length=25)
     profile_image: Optional[str] = None
@@ -61,7 +67,8 @@ class UserUpdate(BaseModel):
 # ✅ UserProfileUpdate AVEC CIN
 # ============================================================
 class UserProfileUpdate(BaseModel):
-    fullname: Optional[str] = Field(None, min_length=2, max_length=100)
+    last_name: Optional[str] = Field(None, min_length=2, max_length=100)    # Nom
+    first_name: Optional[str] = Field(None, min_length=2, max_length=100)   # Prénom
     email: Optional[EmailStr] = None
     phone: Optional[str] = Field(None, max_length=25)
     bio: Optional[str] = Field(None, max_length=500)
@@ -123,6 +130,7 @@ class UserBulkActionRequest(BaseModel):
 
 class UserResponse(UserBase):
     id: int
+    display_name: str = ''   # last_name + first_name (propriété du modèle)
     is_active: bool = True
     profile_image: Optional[str] = None
     rating: float = 0.0
@@ -172,7 +180,9 @@ class UserStatsResponse(BaseModel):
 
 class TherapistProfileResponse(BaseModel):
     id: int
-    fullname: str
+    last_name: str
+    first_name: str = ''
+    display_name: str = ''
     email: EmailStr
     phone: str
     profile_image: Optional[str] = None

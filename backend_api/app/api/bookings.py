@@ -376,7 +376,7 @@ def booking_response_dict(
         "expires_at": booking.expires_at,
 
         "client_name": (
-            client.fullname
+            client.display_name
             if client
             else None
         ),
@@ -400,7 +400,7 @@ def booking_response_dict(
         ),
 
         "therapist_name": (
-            therapist.fullname
+            therapist.display_name
             if therapist
             else None
         ),
@@ -968,7 +968,7 @@ async def create_booking(
                     ),
 
                     (
-                        f"{current_user.fullname} "
+                        f"{current_user.display_name} "
                         f"demande "
                         f"{massage_type.name} "
                         f"pour "
@@ -1444,7 +1444,7 @@ async def get_available_bookings(
 
         client_name = (
 
-            client.fullname
+            client.display_name
 
             if client
 
@@ -1530,13 +1530,23 @@ async def get_available_bookings(
                     if client
                     else booking.client_id,
 
-                "fullname":
-                    client.fullname
+                "last_name":
+                    client.last_name
+                    if client
+                    else "Client",
+
+                "first_name":
+                    client.first_name
+                    if client
+                    else "",
+
+                "display_name":
+                    client.display_name
                     if client
                     else "Client",
 
                 "name":
-                    client.fullname
+                    client.display_name
                     if client
                     else "Client",
 
@@ -1562,9 +1572,6 @@ async def get_available_bookings(
                 else False,
 
             "client_name":
-                client_name,
-
-            "client_fullname":
                 client_name,
 
             "massage_type": {
@@ -1898,11 +1905,17 @@ async def search_therapists(
                 "id":
                     therapist.id,
 
-                "fullname":
-                    therapist.fullname,
+                "last_name":
+                    therapist.last_name,
+
+                "first_name":
+                    therapist.first_name,
+
+                "display_name":
+                    therapist.display_name,
 
                 "name":
-                    therapist.fullname,
+                    therapist.display_name,
 
                 "email":
                     therapist.email,

@@ -21,6 +21,7 @@ import axios from 'axios';
 import { API_URL } from '../config/env';
 import { emitChatChanged } from '../utils/chatEvents';
 import { buildWsUrl, cleanToken, parseServerDate } from '../utils/wsUrl';
+import { getDisplayName } from '../utils/userName';
 
 const PING_MS = 25000;
 const ACK_TIMEOUT_MS = 10000;
@@ -61,7 +62,7 @@ export const normalizeMessage = (raw, index = 0) => {
     id: m.id ?? m.message_id ?? m.messageId ?? m.client_id ?? `message-${index}-${Date.now()}`,
     clientId: m.clientId ?? m.client_id ?? null,
     senderId: m.senderId ?? m.sender_id ?? m.user_id ?? m.sender?.id,
-    senderName: m.senderName || m.sender_name || m.username || m.sender?.fullname || '',
+    senderName: m.senderName || m.sender_name || m.username || getDisplayName(m.sender) || '',
     content: loc
       ? loc.bookingInfo
         ? `📋 Réservation ${loc.bookingInfo.ref || ''}`.trim()
@@ -130,7 +131,7 @@ export default function useChatRoom({
 
   useEffect(() => {
     myIdRef.current = myId;
-    myNameRef.current = user?.fullname || user?.full_name || user?.name || 'Vous';
+    myNameRef.current = getDisplayName(user) || 'Vous';
   }, [myId, user]);
 
   useEffect(() => {

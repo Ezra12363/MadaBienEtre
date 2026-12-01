@@ -52,6 +52,7 @@ import {
 } from '../../components/admin/AdminDetailKit';
 import { typography } from '../../theme';
 
+import { getDisplayName } from '../../utils/userName';
 /* ============================================================
    HELPERS
 ============================================================ */
@@ -213,7 +214,7 @@ const TherapistDetailScreen = ({ navigation, route }) => {
 
     setConfirm({
       title: newStatus ? 'Mettre en ligne' : 'Mettre hors ligne',
-      message: `Voulez-vous mettre ${therapist.fullname || 'ce thérapeute'} ${statusText} ?`,
+      message: `Voulez-vous mettre ${getDisplayName(therapist) || 'ce thérapeute'} ${statusText} ?`,
       confirmText: 'Confirmer',
       destructive: false,
       errorMessage: 'Impossible de modifier le statut',
@@ -234,7 +235,7 @@ const TherapistDetailScreen = ({ navigation, route }) => {
 
     setConfirm({
       title: `${newStatus ? 'Activer' : 'Désactiver'} le compte`,
-      message: `Voulez-vous ${action} le compte de ${therapist.fullname || 'ce thérapeute'} ?`,
+      message: `Voulez-vous ${action} le compte de ${getDisplayName(therapist) || 'ce thérapeute'} ?`,
       confirmText: newStatus ? 'Activer' : 'Désactiver',
       destructive: !newStatus,
       errorMessage: `Impossible de ${action} le compte`,
@@ -252,7 +253,7 @@ const TherapistDetailScreen = ({ navigation, route }) => {
 
     setConfirm({
       title: 'Suppression définitive',
-      message: `Voulez-vous supprimer définitivement ${therapist.fullname || 'ce thérapeute'} ? Cette action est irréversible.`,
+      message: `Voulez-vous supprimer définitivement ${getDisplayName(therapist) || 'ce thérapeute'} ? Cette action est irréversible.`,
       confirmText: 'Supprimer',
       destructive: true,
       errorMessage: 'Impossible de supprimer le thérapeute',
@@ -297,7 +298,7 @@ const TherapistDetailScreen = ({ navigation, route }) => {
     );
   }
 
-  const displayName = therapist.fullname || 'Thérapeute';
+  const displayName = getDisplayName(therapist) || 'Thérapeute';
   const hasCin = !!therapist.cin_number;
   const latitude = getLatitude(therapist);
   const longitude = getLongitude(therapist);
@@ -308,7 +309,7 @@ const TherapistDetailScreen = ({ navigation, route }) => {
       avatar={
         <DetailAvatar
           uri={normalizeMediaUrl(therapist.profile_image)}
-          name={therapist.fullname}
+          name={getDisplayName(therapist)}
           color="#4CAF50"
           size={88}
           online={!!therapist.is_online}
@@ -464,8 +465,8 @@ const TherapistDetailScreen = ({ navigation, route }) => {
 
         <DocumentBlock
           url={therapist.identity_document_url}
-          viewerTitle={`Pièce d'identité (CIN) — ${therapist.fullname || 'Thérapeute'}`}
-          fileName={`CIN_${therapist.fullname || 'therapeute'}`}
+          viewerTitle={`Pièce d'identité (CIN) — ${getDisplayName(therapist) || 'Thérapeute'}`}
+          fileName={`CIN_${getDisplayName(therapist) || 'therapeute'}`}
           downloadLabel="Télécharger le CIN"
           missingText="Aucun document CIN téléchargé"
           onOpen={openViewer}
@@ -476,8 +477,8 @@ const TherapistDetailScreen = ({ navigation, route }) => {
       <DetailCard title="Certificat professionnel (thérapeute)" icon="ribbon-outline">
         <DocumentBlock
           url={therapist.certificate_professionnel}
-          viewerTitle={`Certificat professionnel — ${therapist.fullname || 'Thérapeute'}`}
-          fileName={`Certificat_${therapist.fullname || 'therapeute'}`}
+          viewerTitle={`Certificat professionnel — ${getDisplayName(therapist) || 'Thérapeute'}`}
+          fileName={`Certificat_${getDisplayName(therapist) || 'therapeute'}`}
           downloadLabel="Télécharger le certificat"
           missingText="Aucun certificat professionnel téléversé par le thérapeute"
           onOpen={openViewer}
@@ -541,7 +542,7 @@ const TherapistDetailScreen = ({ navigation, route }) => {
       <DetailCard title="Spécialités (certificat officiel)" icon="leaf-outline">
         <AdminSpecialtiesManager
           therapistId={therapist.id}
-          therapistName={therapist.fullname}
+          therapistName={getDisplayName(therapist)}
           variant="compact"
           onUpdated={loadCertificateInfo}
         />
@@ -563,7 +564,7 @@ const TherapistDetailScreen = ({ navigation, route }) => {
       <AdminUserAddressModal
         visible={showAddressModal}
         userId={therapist.id}
-        userName={therapist.fullname}
+        userName={getDisplayName(therapist)}
         onClose={() => setShowAddressModal(false)}
         onSaved={() => {
           fetchTherapist();

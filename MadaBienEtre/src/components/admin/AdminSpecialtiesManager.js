@@ -9,7 +9,7 @@
 // Utilisation :
 //   <AdminSpecialtiesManager
 //     therapistId={selected.id}
-//     therapistName={selected.fullname}
+//     therapistName={getDisplayName(selected)}
 //     variant="compact"        // "compact" (Approvals) | "card" (Therapists)
 //     onUpdated={(ids) => {...}} // optionnel
 //   />

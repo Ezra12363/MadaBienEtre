@@ -6,6 +6,7 @@ import {
   put,
   del,
 } from './api';
+import { getDisplayName } from '../utils/userName';
 
 // ============================================================
 // HELPERS
@@ -145,11 +146,8 @@ export const normalizeBooking = (
     60;
 
   const clientName =
-    client?.fullname ??
-    client?.full_name ??
-    client?.name ??
-    booking?.client_fullname ??
-    booking?.client_name ??
+    getDisplayName(client) ||
+    booking?.client_name ||
     'Client';
 
   const clientPhone =
@@ -175,14 +173,9 @@ export const normalizeBooking = (
     null;
 
   const therapistName =
-    therapist?.fullname ??
-    therapist?.full_name ??
-    therapist?.name ??
-    therapist?.first_name
-      ? `${therapist?.first_name || ''} ${
-          therapist?.last_name || ''
-        }`.trim()
-      : 'Thérapeute';
+    getDisplayName(therapist) ||
+    booking?.therapist_name ||
+    'Thérapeute';
 
   const massageName =
     massage?.name ??
@@ -327,9 +320,6 @@ export const normalizeBooking = (
     client,
 
     client_name:
-      clientName,
-
-    client_fullname:
       clientName,
 
     client_phone:

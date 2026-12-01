@@ -152,12 +152,11 @@ export default function useSocialAuth({ socialLogin, onMessage, role = 'CLIENT' 
         say('error', 'Apple n’a pas fourni de jeton. Réessayez.');
         return;
       }
-      const fullName = [credential.fullName?.givenName, credential.fullName?.familyName]
-        .filter(Boolean)
-        .join(' ');
+      const appleName = credential.fullName || {};
       const result = await socialLogin('apple', credential.identityToken, {
         role,
-        fullName: fullName || undefined,
+        last_name: appleName.familyName || undefined,
+        first_name: appleName.givenName || undefined,
       });
       if (result?.success) {
         say('success', 'Connexion Apple réussie. Bienvenue !');

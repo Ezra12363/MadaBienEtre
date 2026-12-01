@@ -74,6 +74,7 @@ import { calculateRoute } from '../../services/routing';
 // ✅ Importer depuis le wrapper (carte identique web / mobile)
 import LiveRouteMap from '../../components/map/LiveRouteMap';
 
+import { getDisplayName } from '../../utils/userName';
 // ============================================================
 // CONSTANTES
 // ============================================================
@@ -676,8 +677,8 @@ const TrackingScreen = ({ navigation, route: navRoute }) => {
   // ==========================================================
 
   const therapistName =
-    therapistProfile?.fullname ??
-    booking?.therapist_name ??
+    getDisplayName(therapistProfile) ||
+    booking?.therapist_name ||
     (booking?.therapist_id ? 'Thérapeute' : null);
 
   const therapistPhone = therapistProfile?.phone ?? null;

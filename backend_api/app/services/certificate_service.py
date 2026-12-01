@@ -18,6 +18,7 @@ from reportlab.pdfgen import canvas
 from sqlalchemy.orm import Session
 
 from ..models.therapist_certificate import TherapistCertificate
+from ..core.user_name import user_display_name
 from ..models.user import User
 from ..core.config import settings
 from . import certificate_settings as cert_cfg
@@ -199,7 +200,7 @@ def _draw_certificate_pdf(
     therapist,
     certificate_number: str,
     issued_at: datetime,
-    admin_fullname: str,
+    admin_display_name: str,
     specialty: Optional[str] = None,
     config: Optional[Dict[str, Any]] = None,
 ):
@@ -226,8 +227,8 @@ def _draw_certificate_pdf(
     if isinstance(path, (str, Path)):
         os.makedirs(os.path.dirname(str(path)), exist_ok=True)
 
-    fullname = _t(getattr(therapist, "fullname", None) or "N/A")
-    admin_name = _t(admin_fullname or "Administration Mada Bien-être")
+    holder_name = _t(user_display_name(therapist) or "N/A")
+    admin_name = _t(admin_display_name or "Administration Mada Bien-être")
 
     pdf = canvas.Canvas(path, pagesize=(PAGE_W, PAGE_H))
     pdf.setTitle(f"Certificat professionnel de thérapeute - {certificate_number}")
@@ -335,7 +336,7 @@ def _draw_certificate_pdf(
     # --------------------------------------------------------
     rows = [
         ("N° UTILISATEUR", str(getattr(therapist, "id", None) or "N/A"), dark),
-        ("NOM ET PRÉNOM", fullname, dark),
+        ("NOM ET PRÉNOM", holder_name, dark),
         ("EMAIL", _t(getattr(therapist, "email", None) or "N/A"), dark),
         ("TÉLÉPHONE", _t(getattr(therapist, "phone", None) or "N/A"), dark),
         ("NUMÉRO CIN", _t(getattr(therapist, "cin_number", None) or "Non renseigné"), dark),
@@ -400,7 +401,7 @@ def _draw_certificate_pdf(
     if signature:
         _draw_image_contain(pdf, signature, 642.5, sig_y + 2, 125, 58, valign="bottom")
 
-    _text_centered(pdf, 425, 76, _t(f"( {fullname} )"), "Helvetica-Oblique", 9, muted)
+    _text_centered(pdf, 425, 76, _t(f"( {holder_name} )"), "Helvetica-Oblique", 9, muted)
     _text_centered(pdf, 705, 76, _t(f"( {admin_name} )"), "Helvetica-Oblique", 9, muted)
     _text_centered(pdf, 425, 62, _t(cfg["therapist_signature_label"]), "Helvetica", 8, gold, 1)
     _text_centered(pdf, 705, 62, _t(cfg["admin_signature_label"]), "Helvetica", 8, gold, 1)
@@ -425,7 +426,8 @@ def build_demo_certificate_pdf(config: Optional[Dict[str, Any]] = None) -> bytes
 
     class _Demo:
         id = 0
-        fullname = "RASOANANDRASANA Marie Céléstine"
+        last_name = "RASOANANDRASANA"
+        first_name = "Marie Céléstine"
         email = "exemple@madabienetre.mg"
         phone = "0386470015"
         cin_number = None
@@ -454,7 +456,7 @@ def build_demo_certificate_pdf(config: Optional[Dict[str, Any]] = None) -> bytes
 def generate_certificate_for_therapist(
     therapist: User,
     admin_id: int,
-    admin_fullname: str,
+    admin_display_name: str,
     db: Session,
     specialty: str = None,
 ) -> TherapistCertificate:
@@ -495,7 +497,7 @@ def generate_certificate_for_therapist(
         therapist=therapist,
         certificate_number=certificate_number,
         issued_at=issued_at,
-        admin_fullname=admin_fullname,
+        admin_display_name=admin_display_name,
         specialty=specialty,
     )
 
@@ -554,14 +556,14 @@ def ensure_certificate_pdf(certificate: TherapistCertificate, db: Session) -> Op
         logger.exception("Spécialités introuvables pour la régénération du certificat")
 
     full_path = CERTIFICATES_DIR / f"{certificate.certificate_number}.pdf"
-    admin_name = certificate.verifier.fullname if certificate.verifier else None
+    admin_name = certificate.verifier.display_name if certificate.verifier else None
     try:
         _draw_certificate_pdf(
             path=str(full_path),
             therapist=therapist,
             certificate_number=certificate.certificate_number,
             issued_at=certificate.issued_at,
-            admin_fullname=admin_name,
+            admin_display_name=admin_name,
             specialty=specialty_str,
         )
     except Exception:  # noqa: BLE001

@@ -16,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { colors, spacing, typography } from '../../theme';
 import MaskedField, { FormSummary } from '../common/MaskedField';
-import { maskEmail, maskFullname, maskLabel, maskMgPhone, rules } from '../../utils/inputMasks';
+import { maskEmail, maskPersonName, maskLabel, maskMgPhone, rules } from '../../utils/inputMasks';
 
 const EMPTY = { name: '', phone: '', relationship: '', email: '', is_primary: false };
 
@@ -37,7 +37,7 @@ const EmergencyContactForm = ({ visible, contact, saving, error, onSave, onClose
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
 
   // Erreurs par champ (affichées en rouge sous chaque champ, vert quand valide)
-  const nameRule = rules.fullname;
+  const nameRule = rules.personName;
   const fieldErrors = {};
   const nameErr = nameRule(form.name);
   const phoneErr = rules.mgPhone(form.phone);
@@ -81,7 +81,7 @@ const EmergencyContactForm = ({ visible, contact, saving, error, onSave, onClose
           <ScrollView keyboardShouldPersistTaps="handled">
             <MaskedField
               label="Nom" required value={form.name} onChangeText={set('name')}
-              mask={maskFullname} validate={nameRule} showErrors={submitted}
+              mask={maskPersonName} validate={nameRule} showErrors={submitted}
               placeholder="Ex : Rakoto Jean" autoCapitalize="words" icon="person-outline"
               successText="Nom valide" textColor={themeColors.text} surfaceColor={themeColors.surface}
             />

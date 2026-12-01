@@ -13,6 +13,7 @@ import { useTheme } from '../../context/ThemeContext';
 import messengerService from '../../services/messengerService';
 import { formatListTime, notifyInfo } from '../../utils/chatUi';
 import { typography } from '../../theme';
+import { getDisplayName } from '../../utils/userName';
 
 const REASONS = { spam: 'Spam', harcelement: 'Harcèlement', contenu_inapproprie: 'Contenu inapproprié', arnaque: 'Arnaque', autre: 'Autre' };
 
@@ -65,7 +66,7 @@ const MessengerAdminScreen = ({ navigation }) => {
             <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
               <Text style={{ fontFamily: typography.fontFamily.bold, color: palette.danger, fontWeight: '800' }}>{REASONS[r.reason] || r.reason}</Text>
               <Text style={{ fontFamily: typography.fontFamily.regular, color: palette.textSecondary, fontSize: 12 }}>
-                {r.reporter?.fullname} a signalé {r.reported_user?.fullname} · {r.conversation_title} · {formatListTime(r.created_at)}
+                {getDisplayName(r.reporter)} a signalé {getDisplayName(r.reported_user)} · {r.conversation_title} · {formatListTime(r.created_at)}
               </Text>
               <Text style={[{ fontFamily: typography.fontFamily.regular }, { color: palette.text, marginVertical: 8 }]}>« {r.message_snapshot || '—'} »</Text>
               {!!r.details && <Text style={{ fontFamily: typography.fontFamily.regular, color: palette.textSecondary, fontSize: 12 }}>Détails : {r.details}</Text>}

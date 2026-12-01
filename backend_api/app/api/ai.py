@@ -12,6 +12,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..core.database import get_db
+from ..core.user_name import name_fields
 from ..core.dependencies import get_current_user, get_current_admin
 from ..models.user import User
 from ..models.booking import Booking
@@ -537,7 +538,7 @@ async def get_best_therapists(
     return [
         {
             "id": therapist.id,
-            "fullname": therapist.fullname,
+            **name_fields(therapist),
             "rating": float(therapist.rating or 0),
             "total_reviews": therapist.total_reviews,
             "experience_years": therapist.experience_years,

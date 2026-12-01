@@ -25,6 +25,7 @@ import { notifyInfo, resolvePhotoUrl } from '../../utils/chatUi';
 import { pickPhoto } from '../../utils/messengerPicker';
 import { presenceLabel, roleLabel } from '../../utils/messengerUtils';
 import { typography } from '../../theme';
+import { getDisplayName } from '../../utils/userName';
 
 const GroupInfoScreen = ({ navigation, route }) => {
   const conversationId = route.params?.conversationId;
@@ -154,8 +155,8 @@ const GroupInfoScreen = ({ navigation, route }) => {
             />
             {found.slice(0, 15).map((c) => (
               <TouchableOpacity key={c.id} style={styles.member} onPress={() => run(messengerService.addMembers(conversationId, [c.id]))}>
-                <ChatAvatar uri={resolvePhotoUrl(c.profile_image)} name={c.fullname} size={36} palette={palette} />
-                <Text style={[{ fontFamily: typography.fontFamily.regular }, { flex: 1, color: palette.text }]}>{c.fullname} · {roleLabel(c.role)}</Text>
+                <ChatAvatar uri={resolvePhotoUrl(c.profile_image)} name={getDisplayName(c)} size={36} palette={palette} />
+                <Text style={[{ fontFamily: typography.fontFamily.regular }, { flex: 1, color: palette.text }]}>{getDisplayName(c)} · {roleLabel(c.role)}</Text>
                 <Ionicons name="add-circle" size={24} color={palette.primary} />
               </TouchableOpacity>
             ))}
@@ -166,16 +167,16 @@ const GroupInfoScreen = ({ navigation, route }) => {
           const p = presence[m.id] || { is_online: m.is_online, last_seen_at: m.last_seen_at };
           return (
             <View key={m.id} style={[styles.member, { borderBottomColor: palette.border }]}>
-              <ChatAvatar uri={resolvePhotoUrl(m.profile_image)} name={m.fullname} size={42} palette={palette} />
+              <ChatAvatar uri={resolvePhotoUrl(m.profile_image)} name={getDisplayName(m)} size={42} palette={palette} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: typography.fontFamily.semiBold, color: palette.text, fontWeight: '600' }}>{m.fullname}{m.id === user?.id ? ' (vous)' : ''}</Text>
+                <Text style={{ fontFamily: typography.fontFamily.semiBold, color: palette.text, fontWeight: '600' }}>{getDisplayName(m)}{m.id === user?.id ? ' (vous)' : ''}</Text>
                 <Text style={{ fontFamily: typography.fontFamily.regular, color: p.is_online ? palette.primary : palette.textSecondary, fontSize: 12 }}>
                   {roleLabel(m.role)}{m.member_role === 'owner' ? ' · Propriétaire' : m.member_role === 'admin' ? ' · Admin du groupe' : ''} · {presenceLabel(p)}
                 </Text>
               </View>
               {manage && m.member_role !== 'owner' && m.id !== user?.id && (
                 <TouchableOpacity onPress={async () => {
-                  if (await confirmAsync('Retirer le membre', `Retirer ${m.fullname} du groupe ?`, 'Retirer')) run(messengerService.removeMember(conversationId, m.id));
+                  if (await confirmAsync('Retirer le membre', `Retirer ${getDisplayName(m)} du groupe ?`, 'Retirer')) run(messengerService.removeMember(conversationId, m.id));
                 }}><Ionicons name="person-remove-outline" size={22} color={palette.danger} /></TouchableOpacity>
               )}
             </View>

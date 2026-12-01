@@ -57,6 +57,7 @@ import adminService from '../../services/adminService';
 
 import { toastAdapters } from "../../utils/toast";
 
+import { getDisplayName } from '../../utils/userName';
 const IS_WEB = Platform.OS === 'web';
 
 // ============================================================
@@ -1342,7 +1343,7 @@ const SettingsScreen = ({ navigation }) => {
                         },
                       ]}
                     >
-                      {user?.fullname
+                      {getDisplayName(user)
                         ?.charAt(0)
                         ?.toUpperCase() ||
                         'A'}
@@ -1387,7 +1388,7 @@ const SettingsScreen = ({ navigation }) => {
                   ]}
                   numberOfLines={1}
                 >
-                  {user?.fullname ||
+                  {getDisplayName(user) ||
                     'Administrateur'}
                 </Text>
 

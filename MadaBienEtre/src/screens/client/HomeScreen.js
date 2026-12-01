@@ -64,6 +64,7 @@ import CountBadge from '../../components/common/CountBadge';
 
 import { toastAdapters } from "../../utils/toast";
 
+import { getDisplayName } from '../../utils/userName';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const IS_WEB = Platform.OS === 'web';
@@ -628,7 +629,7 @@ const HomeScreen = ({ navigation }) => {
   ========================================================== */
 
   const displayName =
-    user?.fullname ||
+    getDisplayName(user) ||
     user?.name ||
     user?.first_name ||
     'Utilisateur';

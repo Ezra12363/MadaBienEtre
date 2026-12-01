@@ -68,15 +68,16 @@ class AuthService {
 
   /**
    * Connexion / inscription via Google ou Apple
-   * Backend: POST /google  ou  POST /apple   { id_token, role, full_name }
+   * Backend: POST /google  ou  POST /apple   { id_token, role, last_name, first_name }
    */
-  async socialLogin(provider, idToken, { role = 'CLIENT', fullName } = {}) {
+  async socialLogin(provider, idToken, { role = 'CLIENT', last_name, first_name } = {}) {
     try {
       const endpoint = provider === 'apple' ? '/apple' : '/google';
       const response = await post(endpoint, {
         id_token: idToken,
         role,
-        ...(fullName ? { full_name: fullName } : {}),
+        ...(last_name ? { last_name } : {}),
+        ...(first_name ? { first_name } : {}),
       });
 
       if (response.error) {
@@ -306,4 +307,4 @@ async forgotPassword(email) {
   }
 }
 
-export default new AuthService();
+export default new AuthService();

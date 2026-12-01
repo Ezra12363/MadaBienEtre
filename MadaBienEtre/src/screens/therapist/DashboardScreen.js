@@ -65,6 +65,7 @@ import {
 } from '../../theme';
 import CountBadge from '../../components/common/CountBadge';
 import { typography } from '../../theme';
+import { getDisplayName } from '../../utils/userName';
 
 
 // ============================================================
@@ -1006,9 +1007,7 @@ const DashboardScreen = ({ navigation }) => {
               greeting="Bonjour"
               images={HERO_IMAGES_THERAPIST}
               name={
-                user?.fullname ||
-                user?.full_name ||
-                user?.name ||
+                getDisplayName(user) ||
                 'Thérapeute'
               }
               description="Voici le résumé de votre activité"

@@ -63,6 +63,7 @@ import {
 
 import { toastAdapters } from "../../utils/toast";
 
+import { getDisplayName } from '../../utils/userName';
 const { width } = Dimensions.get('window');
 
 const IS_WEB = Platform.OS === 'web';
@@ -1389,7 +1390,7 @@ const BookingScreen = ({
       }
 
       const therapistLabel =
-        lockedTherapist?.fullname || lockedTherapist?.name || 'le thérapeute choisi';
+        getDisplayName(lockedTherapist) || lockedTherapist?.name || 'le thérapeute choisi';
 
       const createdBookingId =
         result?.data?.id ??

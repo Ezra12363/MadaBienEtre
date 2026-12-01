@@ -16,6 +16,7 @@ import AuthNavigator from './AuthNavigator';
 // Écrans communs
 import SOSScreen from '../screens/client/SOSScreen';
 import NotificationScreen from '../screens/client/NotificationScreen';
+import { getDisplayName, getInitial } from '../utils/userName';
 
 const Drawer = createDrawerNavigator();
 
@@ -35,10 +36,10 @@ const DrawerHeader = ({ user, onClose }) => {
         </TouchableOpacity>
         <View style={styles.drawerAvatar}>
           <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.drawerAvatarText]}>
-            {user?.fullname?.charAt(0) || 'U'}
+            {getInitial(user)}
           </Text>
         </View>
-        <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.drawerName]}>{user?.fullname || 'Utilisateur'}</Text>
+        <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.drawerName]}>{getDisplayName(user) || 'Utilisateur'}</Text>
         <View style={styles.drawerBadge}>
           <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.drawerBadgeText]}>
             {user?.role === 'THERAPIST' ? 'Thérapeute' : 

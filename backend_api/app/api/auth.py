@@ -9,6 +9,7 @@ import secrets
 import uuid
 
 from ..core.database import get_db
+from ..core.user_name import split_name
 from ..core.security import (
     hash_password, 
     verify_password, 
@@ -63,7 +64,7 @@ async def _send_otp(user: User, otp_code: str, reset: bool = False) -> None:
     """Envoie l'OTP par email ET par SMS (si SMS_ENABLED=True). Ne lève jamais d'erreur."""
     try:
         # smtplib est bloquant : on l'exécute dans un thread pour ne pas figer l'API
-        sent = await asyncio.to_thread(send_otp_email, user.email, otp_code, user.fullname, reset)
+        sent = await asyncio.to_thread(send_otp_email, user.email, otp_code, user.display_name, reset)
         if not sent:
             logger.error("OTP email NOT sent to %s (voir l'erreur SMTP ci-dessus)", user.email)
     except Exception as exc:
@@ -111,7 +112,8 @@ async def register(user_data: RegisterRequest, db: Session = Depends(get_db)):
     
     # Créer l'utilisateur
     new_user = User(
-        fullname=user_data.fullname,
+        last_name=user_data.last_name.strip(),
+        first_name=user_data.first_name.strip(),
         email=user_data.email,
         phone=user_data.phone,
         password=hashed_password,
@@ -239,9 +241,13 @@ def _social_login(info: dict, data: SocialLoginRequest, db: Session) -> dict:
     user = db.query(User).filter(User.email == email).first()
 
     if user is None:
-        fullname = (data.full_name or info.get("name") or email.split("@")[0]).strip()[:100] or "Utilisateur"
+        if (data.last_name or "").strip():
+            last_name, first_name = data.last_name.strip(), (data.first_name or "").strip()
+        else:
+            last_name, first_name = split_name(info.get("name") or email.split("@")[0])
         user = User(
-            fullname=fullname,
+            last_name=(last_name or "Utilisateur")[:100],
+            first_name=(first_name or "")[:100],
             email=email,
             # téléphone provisoire unique (colonne NOT NULL + UNIQUE) : à compléter dans le profil
             phone=f"{SOCIAL_PHONE_PREFIX}{uuid.uuid4().hex[:15]}",
@@ -358,7 +364,9 @@ async def get_me(current_user: User = Depends(get_current_active_user)):
     """Obtenir les informations de l'utilisateur connecté"""
     return {
        "id": current_user.id,
-        "fullname": current_user.fullname,
+        "last_name": current_user.last_name,
+        "first_name": current_user.first_name,
+        "display_name": current_user.display_name,
         "email": current_user.email,
         "phone": current_user.phone,
         "role": current_user.role,

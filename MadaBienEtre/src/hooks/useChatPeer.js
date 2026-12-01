@@ -9,6 +9,7 @@ import axios from 'axios';
 import { API_URL } from '../config/env';
 import { cleanToken } from '../utils/wsUrl';
 import { resolvePhotoUrl } from '../utils/chatUi';
+import { getDisplayName } from '../utils/userName';
 
 const REFRESH_MS = 30000;
 
@@ -52,7 +53,7 @@ export default function useChatPeer({ bookingId, token, fallbackName, fallbackPh
         const d = res.data;
         setPeer((prev) => ({
           id: d.id ?? prev.id,
-          name: d.fullname || prev.name,
+          name: getDisplayName(d) || prev.name,
           photo: resolvePhotoUrl(d.profile_image) || prev.photo,
           isOnline: typeof d.is_online === 'boolean' ? d.is_online : prev.isOnline,
         }));

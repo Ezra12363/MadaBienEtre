@@ -78,7 +78,7 @@ def apply_auto_moderation(user, db) -> str:
         role = str(user.role).upper()
         from .account_notifications import notify_account_activated
 
-        robot = SimpleNamespace(fullname="Activation automatique")
+        robot = SimpleNamespace(last_name="Activation automatique", first_name="", display_name="Activation automatique")
 
         if role == "CLIENT" and cfg["autoActivateClients"]:
             user.is_active = True
@@ -114,7 +114,7 @@ def apply_auto_moderation(user, db) -> str:
                     )
                     names = [n for (n,) in rows]
                     certificate = generate_certificate_for_therapist(
-                        therapist=user, admin_id=admin.id, admin_fullname=admin.fullname,
+                        therapist=user, admin_id=admin.id, admin_display_name=admin.display_name,
                         db=db, specialty=", ".join(names) if names else None,
                     )
                 except Exception:  # noqa: BLE001

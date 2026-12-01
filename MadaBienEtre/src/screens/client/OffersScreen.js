@@ -6,7 +6,7 @@
 //    (v1 vérifiait "pending" → les boutons Accepter/Contre-proposer/
 //    Refuser n'apparaissaient donc jamais, silencieusement.)
 //  - Le nom de l'autre partie est un champ plat "user_name" (string),
-//    pas un objet imbriqué "user.fullname" (qui n'existe pas côté
+//    pas un objet imbriqué "user" (qui n'existe pas côté
 //    API) → corrigé dans offerService.normalizeOffer.
 //  - Chaque offre expire 15 minutes après sa création
 //    (Negotiation.expires_at côté backend) → affichage d'un compte
@@ -49,6 +49,7 @@ import {
   toTimestamp,
 } from '../../utils/timeAgo';
 
+import { getDisplayName as getUserDisplayName } from '../../utils/userName';
 // ============================================================
 // HELPERS
 // ============================================================
@@ -77,7 +78,7 @@ const formatDate = (date) => {
 };
 
 const getDisplayName = (offer, fallback = 'Thérapeute') => {
-  return offer?.user_name || offer?.user?.fullname || fallback;
+  return offer?.user_name || getUserDisplayName(offer?.user) || fallback;
 };
 
 // ✅ Le backend renvoie "sent" pour une offre active, jamais "pending".

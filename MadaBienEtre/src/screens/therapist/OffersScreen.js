@@ -76,6 +76,7 @@ import {
 
 import { toastAdapters } from "../../utils/toast";
 import { typography } from '../../theme';
+import { getDisplayName } from '../../utils/userName';
 
 // ============================================================
 // ANDROID STATUS BAR
@@ -550,10 +551,7 @@ const getStatusUI = (booking, isDark = false) => {
 
 const getClientName = booking =>
   booking?.client_name ??
-  booking?.client_fullname ??
-  booking?.client?.fullname ??
-  booking?.client?.full_name ??
-  booking?.client?.name ??
+  (getDisplayName(booking?.client) || undefined) ??
   'Client';
 
 const getPhone = booking =>

@@ -17,7 +17,7 @@ class EmailNotificationService:
         return {
             "booking_confirmation": """
                 <h2>Confirmation de réservation</h2>
-                <p>Bonjour {{ fullname }},</p>
+                <p>Bonjour {{ user_name }},</p>
                 <p>Votre réservation a été confirmée avec succès !</p>
                 <div style="background: #f5f5f5; padding: 15px; border-radius: 5px;">
                     <p><strong>Type:</strong> {{ massage_type }}</p>
@@ -30,7 +30,7 @@ class EmailNotificationService:
             """,
             "booking_cancellation": """
                 <h2>Réservation annulée</h2>
-                <p>Bonjour {{ fullname }},</p>
+                <p>Bonjour {{ user_name }},</p>
                 <p>Votre réservation a été annulée.</p>
                 <div style="background: #f5f5f5; padding: 15px; border-radius: 5px;">
                     <p><strong>Type:</strong> {{ massage_type }}</p>
@@ -40,7 +40,7 @@ class EmailNotificationService:
             """,
             "payment_confirmation": """
                 <h2>Confirmation de paiement</h2>
-                <p>Bonjour {{ fullname }},</p>
+                <p>Bonjour {{ user_name }},</p>
                 <p>Votre paiement a été effectué avec succès.</p>
                 <div style="background: #f5f5f5; padding: 15px; border-radius: 5px;">
                     <p><strong>Montant:</strong> {{ amount }} Ar</p>
@@ -52,7 +52,7 @@ class EmailNotificationService:
                 <h2 style="color: red;">🚨 ALERTE SOS</h2>
                 <p>Une alerte SOS a été déclenchée.</p>
                 <div style="background: #fff5f5; padding: 15px; border-radius: 5px; border: 1px solid red;">
-                    <p><strong>Utilisateur:</strong> {{ fullname }}</p>
+                    <p><strong>Utilisateur:</strong> {{ user_name }}</p>
                     <p><strong>Téléphone:</strong> {{ phone }}</p>
                     <p><strong>Localisation:</strong> {{ location }}</p>
                     <p><strong>Type:</strong> {{ alert_type }}</p>
@@ -61,7 +61,7 @@ class EmailNotificationService:
             """,
             "therapist_approved": """
                 <h2>Compte thérapeute approuvé</h2>
-                <p>Bonjour {{ fullname }},</p>
+                <p>Bonjour {{ user_name }},</p>
                 <p>Votre compte thérapeute a été approuvé avec succès !</p>
                 <p>Vous pouvez maintenant commencer à recevoir des demandes de massage.</p>
                 <p>Connectez-vous à l'application pour activer votre statut "En ligne".</p>
@@ -80,7 +80,7 @@ class EmailNotificationService:
     async def send_booking_confirmation(
         self,
         to_email: str,
-        fullname: str,
+        user_name: str,
         massage_type: str,
         date: str,
         duration: int,
@@ -89,7 +89,7 @@ class EmailNotificationService:
     ) -> bool:
         """Envoyer un email de confirmation de réservation"""
         context = {
-            "fullname": fullname,
+            "user_name": user_name,
             "massage_type": massage_type,
             "date": date,
             "duration": duration,
@@ -105,14 +105,14 @@ class EmailNotificationService:
     async def send_booking_cancellation(
         self,
         to_email: str,
-        fullname: str,
+        user_name: str,
         massage_type: str,
         date: str,
         reason: str
     ) -> bool:
         """Envoyer un email d'annulation de réservation"""
         context = {
-            "fullname": fullname,
+            "user_name": user_name,
             "massage_type": massage_type,
             "date": date,
             "reason": reason
@@ -126,14 +126,14 @@ class EmailNotificationService:
     async def send_payment_confirmation(
         self,
         to_email: str,
-        fullname: str,
+        user_name: str,
         amount: float,
         method: str,
         booking_id: int
     ) -> bool:
         """Envoyer un email de confirmation de paiement"""
         context = {
-            "fullname": fullname,
+            "user_name": user_name,
             "amount": amount,
             "method": method,
             "booking_id": booking_id
@@ -147,7 +147,7 @@ class EmailNotificationService:
     async def send_sos_alert(
         self,
         to_email: str,
-        fullname: str,
+        user_name: str,
         phone: str,
         location: str,
         alert_type: str,
@@ -155,7 +155,7 @@ class EmailNotificationService:
     ) -> bool:
         """Envoyer un email d'alerte SOS"""
         context = {
-            "fullname": fullname,
+            "user_name": user_name,
             "phone": phone,
             "location": location,
             "alert_type": alert_type,
@@ -170,11 +170,11 @@ class EmailNotificationService:
     async def send_therapist_approved(
         self,
         to_email: str,
-        fullname: str
+        user_name: str
     ) -> bool:
         """Envoyer un email d'approbation de compte thérapeute"""
         context = {
-            "fullname": fullname
+            "user_name": user_name
         }
         
         html_content = self.render_template("therapist_approved", context)

@@ -162,7 +162,7 @@ async def get_therapist_analytics(
         
         result.append({
             "id": t.id,
-            "name": t.fullname,
+            "name": t.display_name,
             "rating": float(t.rating) if t.rating else 0,
             "total_reviews": t.total_reviews,
             "total_bookings": total_bookings,

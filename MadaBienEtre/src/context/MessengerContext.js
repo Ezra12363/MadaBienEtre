@@ -22,6 +22,7 @@ import {
 } from '../utils/webrtc';
 import { buildWsUrl, cleanToken } from '../utils/wsUrl';
 import { useAuth } from './AuthContext';
+import { getDisplayName } from '../utils/userName';
 
 const MessengerContext = createContext(null);
 
@@ -276,7 +277,7 @@ export const MessengerProvider = ({ children }) => {
       const labels = { image: '📷 Photo', audio: '🎤 Message vocal', file: '📎 Document', sticker: '🙂 Sticker', location: '📍 Position partagée', call: '📞 Appel' };
       const body = (m.message_type === 'text' ? m.content : labels[m.message_type]) || m.preview || m.content || 'Nouveau message';
       await notificationService.sendNotification(
-        m.sender?.fullname || 'Nouveau message',
+        getDisplayName(m.sender) || 'Nouveau message',
         String(body).slice(0, 140),
         { kind: 'chat_message', type: 'messenger_message', conversation_id: msg.conversation_id, message_id: m.id }
       );

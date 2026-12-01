@@ -26,7 +26,7 @@ import MaskedField, { FormSummary } from '../../components/common/MaskedField';
 import {
   maskAmount,
   maskBankAccount,
-  maskFullname,
+  maskPersonName,
   maskLabel,
   maskMgPhone,
   parseAmount,
@@ -120,7 +120,7 @@ const WithdrawScreen = ({ navigation }) => {
   if (method === 'bank_transfer') {
     const e1 = validateBankName(bankName);
     const e2 = rules.bankAccount(accountNumber);
-    const e3 = rules.fullname(accountHolder);
+    const e3 = rules.personName(accountHolder);
     if (e1) fieldErrors.bankName = e1;
     if (e2) fieldErrors.accountNumber = e2;
     if (e3) fieldErrors.accountHolder = e3;
@@ -329,8 +329,8 @@ const WithdrawScreen = ({ navigation }) => {
                   label="Titulaire du compte"
                   value={accountHolder}
                   onChangeText={setAccountHolder}
-                  mask={maskFullname}
-                  validate={rules.fullname}
+                  mask={maskPersonName}
+                  validate={rules.personName}
                   showErrors={submitted}
                   autoCapitalize="words"
                   placeholder="Nom et prénom du titulaire"

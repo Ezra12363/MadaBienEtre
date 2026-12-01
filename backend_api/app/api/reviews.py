@@ -43,7 +43,7 @@ from ..core.dependencies import (
 )
 from ..models.booking import Booking
 from ..models.review import Review, ReviewHelpful, ReviewReport
-from ..models.user import User
+from ..models.user import User, name_search_clause
 from ..schemas.review import (
     ReportResolveRequest,
     ReviewCreate,
@@ -87,14 +87,17 @@ def _is_client(user: Optional[User]) -> bool:
     return bool(user) and _get_role(user) == "CLIENT"
 
 
-def _public_name(fullname: Optional[str]) -> str:
-    """« Jean Rakoto » -> « Jean R. » (confidentialité côté public)."""
-    parts = (fullname or "").strip().split()
-    if not parts:
+def _public_name(user: Optional[User]) -> str:
+    """Nom public abrégé (confidentialité) : « RAKOTO Jean » -> « RAKOTO J. » (last_name + initiale du prénom)."""
+    last = (getattr(user, "last_name", None) or "").strip()
+    first = (getattr(user, "first_name", None) or "").strip()
+    if not last and not first:
         return "Client"
-    if len(parts) == 1:
-        return parts[0]
-    return f"{parts[0]} {parts[-1][0].upper()}."
+    if not first:
+        return last
+    if not last:
+        return first
+    return f"{last} {first[0].upper()}."
 
 
 def _clean_text(value: Optional[str]) -> Optional[str]:
@@ -201,7 +204,7 @@ def _serialize(
 
     # --- Identité de l'auteur ---------------------------------
     if is_admin:
-        reviewer_name = (reviewer.fullname if reviewer else "Client") + (
+        reviewer_name = (reviewer.display_name if reviewer else "Client") + (
             " (anonyme)" if review.is_anonymous else ""
         )
         reviewer_photo = getattr(reviewer, "profile_image", None) if reviewer else None
@@ -211,13 +214,13 @@ def _serialize(
         reviewer_photo = None
         reviewer_id = None
     elif is_owner:
-        reviewer_name = (reviewer.fullname if reviewer else "Moi") + (
+        reviewer_name = (reviewer.display_name if reviewer else "Moi") + (
             " (anonyme)" if review.is_anonymous else ""
         )
         reviewer_photo = getattr(reviewer, "profile_image", None) if reviewer else None
         reviewer_id = review.reviewer_id
     else:
-        reviewer_name = _public_name(reviewer.fullname if reviewer else None)
+        reviewer_name = _public_name(reviewer)
         reviewer_photo = getattr(reviewer, "profile_image", None) if reviewer else None
         reviewer_id = review.reviewer_id
 
@@ -247,7 +250,7 @@ def _serialize(
         "is_hidden": hidden,
         "reviewer_name": reviewer_name,
         "reviewer_photo": reviewer_photo,
-        "therapist_name": therapist.fullname if therapist else None,
+        "therapist_name": therapist.display_name if therapist else None,
         "therapist_photo": getattr(therapist, "profile_image", None) if therapist else None,
         "massage_type_name": massage.name if massage else None,
         "booking_date": iso_utc(booking.scheduled_date) if booking else None,
@@ -359,7 +362,7 @@ def create_review(
 
     update_therapist_rating(booking.therapist_id, db)
 
-    author = "Un client anonyme" if review.is_anonymous else current_user.fullname
+    author = "Un client anonyme" if review.is_anonymous else current_user.display_name
     _notify(
         booking.therapist_id,
         "Nouvel avis reçu",
@@ -449,10 +452,10 @@ def list_reviews(
         like = f"%{q.strip().lower()}%"
         conditions = [
             func.lower(func.coalesce(Review.comment, "")).like(like),
-            func.lower(Therapist.fullname).like(like),
+            name_search_clause(Therapist, like),
         ]
         if is_admin:
-            conditions.append(func.lower(Reviewer.fullname).like(like))
+            conditions.append(name_search_clause(Reviewer, like))
         query = query.filter(or_(*conditions))
 
     if sort == "old":
@@ -547,7 +550,7 @@ def pending_reviews(
         result.append({
             "booking_id": b.id,
             "therapist_id": b.therapist_id,
-            "therapist_name": therapist.fullname if therapist else None,
+            "therapist_name": therapist.display_name if therapist else None,
             "therapist_photo": getattr(therapist, "profile_image", None) if therapist else None,
             "massage_type_name": massage.name if massage else None,
             "scheduled_date": iso_utc(b.scheduled_date),
@@ -606,7 +609,7 @@ def therapist_stats(therapist_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Thérapeute introuvable.")
 
     stats = get_therapist_rating_stats(therapist_id, db)
-    stats["therapist_name"] = therapist.fullname
+    stats["therapist_name"] = therapist.display_name
     stats["therapist_photo"] = getattr(therapist, "profile_image", None)
     return stats
 
@@ -667,7 +670,7 @@ def admin_summary(
     therapists_query = db.query(User).filter(User.role == "THERAPIST", User.deleted_at.is_(None))
     if q and q.strip():
         therapists_query = therapists_query.filter(
-            func.lower(User.fullname).like(f"%{q.strip().lower()}%")
+            User.name_search(f"%{q.strip()}%")
         )
 
     items = []
@@ -675,7 +678,7 @@ def admin_summary(
         t = per.get(th.id, {"sum": 0, "count": 0, "hidden": 0, "flagged": 0, "last_month": 0})
         items.append({
             "therapist_id": th.id,
-            "name": th.fullname,
+            "name": th.display_name,
             "photo": getattr(th, "profile_image", None),
             "average_rating": round(t["sum"] / t["count"], 2) if t["count"] else 0.0,
             "total_reviews": t["count"],
@@ -737,7 +740,7 @@ def admin_reports(
             "reviewed_at": iso_utc(rep.reviewed_at),
             "admin_notes": rep.admin_notes,
             "reporter_id": rep.reporter_id,
-            "reporter_name": reporter.fullname if reporter else None,
+            "reporter_name": reporter.display_name if reporter else None,
             "reporter_role": _get_role(reporter) if reporter else None,
             "review": serialized.get(rep.review_id),
         })
@@ -958,7 +961,7 @@ def respond_to_review(
         _notify(
             review.reviewer_id,
             "Réponse à votre avis",
-            f"{current_user.fullname} a répondu à votre avis.",
+            f"{current_user.display_name} a répondu à votre avis.",
             "review_response",
             {"review_id": review.id, "booking_id": review.booking_id},
         )
@@ -1023,7 +1026,7 @@ def report_review(
 
     _notify_admins(
         "Avis signalé",
-        f"{current_user.fullname} a signalé un avis ({REPORT_REASON_LABELS.get(body.reason, body.reason)}).",
+        f"{current_user.display_name} a signalé un avis ({REPORT_REASON_LABELS.get(body.reason, body.reason)}).",
         "review_reported",
         {"review_id": review.id, "report_id": report.id},
     )

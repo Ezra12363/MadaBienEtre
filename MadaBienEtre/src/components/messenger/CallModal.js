@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { typography } from '../../theme';
 import { resolvePhotoUrl } from '../../utils/chatUi';
 import ChatAvatar from '../chat/ChatAvatar';
+import { getDisplayName } from '../../utils/userName';
 
 const PALETTE = { avatarBg: '#1F3329', avatarText: '#6EE7A8' };
 
@@ -30,11 +31,11 @@ const CallModal = ({ call, onAccept, onDecline, onToggleMute }) => {
         <View style={styles.top}>
           <ChatAvatar
             uri={resolvePhotoUrl(call.peer?.profile_image)}
-            name={call.peer?.fullname}
+            name={getDisplayName(call.peer)}
             size={120}
             palette={PALETTE}
           />
-          <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.name]} numberOfLines={1}>{call.peer?.fullname || 'Appel'}</Text>
+          <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.name]} numberOfLines={1}>{getDisplayName(call.peer) || 'Appel'}</Text>
           <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.status]}>{statusText}</Text>
         </View>
 

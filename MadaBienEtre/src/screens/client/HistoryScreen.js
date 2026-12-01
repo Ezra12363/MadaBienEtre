@@ -58,6 +58,7 @@ import {
 
 import { toastAdapters } from "../../utils/toast";
 
+import { getDisplayName } from '../../utils/userName';
 // ============================================================
 // PALETTE
 // ============================================================
@@ -148,32 +149,8 @@ const getTherapistObject = (item) => {
 };
 
 const getTherapistName = (item, therapist) => {
-  const firstName = firstValidValue(
-    therapist?.first_name,
-    therapist?.firstName,
-    therapist?.prenom,
-    item?.therapist_first_name,
-    item?.therapistFirstName,
-  );
-
-  const lastName = firstValidValue(
-    therapist?.last_name,
-    therapist?.lastName,
-    therapist?.nom,
-    item?.therapist_last_name,
-    item?.therapistLastName,
-  );
-
-  const composedName = `${firstName} ${lastName}`.trim();
-
   return firstValidValue(
-    therapist?.full_name,
-    therapist?.fullname,
-    therapist?.fullName,
-    therapist?.name,
-    therapist?.display_name,
-    therapist?.displayName,
-    composedName,
+    getDisplayName(therapist),
     item?.therapist_name,
     item?.therapistName,
     item?.assigned_therapist_name,
@@ -332,38 +309,9 @@ const extractTherapistNameFromProfile = (payload) => {
     payload.profile ||
     payload;
 
-  const firstName = firstValidValue(
-    user?.first_name,
-    user?.firstName,
-    user?.prenom,
-    payload?.first_name,
-    payload?.firstName,
-  );
-
-  const lastName = firstValidValue(
-    user?.last_name,
-    user?.lastName,
-    user?.nom,
-    payload?.last_name,
-    payload?.lastName,
-  );
-
-  const composedName = `${firstName} ${lastName}`.trim();
-
   return firstValidValue(
-    user?.full_name,
-    user?.fullname,
-    user?.fullName,
-    user?.name,
-    user?.display_name,
-    user?.displayName,
-    payload?.full_name,
-    payload?.fullname,
-    payload?.fullName,
-    payload?.name,
-    payload?.display_name,
-    payload?.displayName,
-    composedName,
+    getDisplayName(user),
+    getDisplayName(payload),
   );
 };
 

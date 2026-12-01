@@ -36,6 +36,7 @@ import {
 } from '../../components/admin/AdminDetailKit';
 import { typography } from '../../theme';
 
+import { getDisplayName } from '../../utils/userName';
 const ApprovalDetailScreen = ({ navigation, route }) => {
   const { colors: themeColors } = useTheme();
 
@@ -206,7 +207,7 @@ const ApprovalDetailScreen = ({ navigation, route }) => {
     );
   }
 
-  const displayName = therapist.fullname || 'Nom non renseigné';
+  const displayName = getDisplayName(therapist) || 'Nom non renseigné';
 
   // Statut du dossier : les actions disponibles dépendent de lui
   const status = String(therapist.verification_status || 'pending').toLowerCase();
@@ -225,7 +226,7 @@ const ApprovalDetailScreen = ({ navigation, route }) => {
       avatar={
         <DetailAvatar
           uri={normalizeMediaUrl(therapist.profile_image)}
-          name={therapist.fullname}
+          name={getDisplayName(therapist)}
           color={colors.primary}
           size={88}
         />
@@ -316,7 +317,7 @@ const ApprovalDetailScreen = ({ navigation, route }) => {
         <DocumentBlock
           url={therapist.identity_document_url}
           viewerTitle="Pièce d'identité (CIN)"
-          fileName={`CIN_${therapist.fullname || 'therapeute'}`}
+          fileName={`CIN_${getDisplayName(therapist) || 'therapeute'}`}
           downloadLabel="Télécharger la CIN"
           missingText="Aucun document CIN n'a été téléchargé."
           onOpen={openViewer}
@@ -327,7 +328,7 @@ const ApprovalDetailScreen = ({ navigation, route }) => {
       <DetailCard title="Spécialités" icon="leaf-outline">
         <AdminSpecialtiesManager
           therapistId={therapist.id}
-          therapistName={therapist.fullname}
+          therapistName={getDisplayName(therapist)}
           variant="compact"
         />
       </DetailCard>
@@ -335,8 +336,8 @@ const ApprovalDetailScreen = ({ navigation, route }) => {
       <DetailCard title="Certificat professionnel" icon="ribbon-outline">
         <DocumentBlock
           url={therapist.certificate_professionnel}
-          viewerTitle={`Certificat professionnel — ${therapist.fullname || 'Thérapeute'}`}
-          fileName={`Certificat_${therapist.fullname || 'therapeute'}`}
+          viewerTitle={`Certificat professionnel — ${getDisplayName(therapist) || 'Thérapeute'}`}
+          fileName={`Certificat_${getDisplayName(therapist) || 'therapeute'}`}
           downloadLabel="Télécharger le certificat"
           missingText="Aucun certificat professionnel n'a été téléchargé."
           onOpen={openViewer}
@@ -362,8 +363,8 @@ const ApprovalDetailScreen = ({ navigation, route }) => {
         title={confirm === 'reject' ? 'Rejeter la demande' : 'Approuver le thérapeute'}
         message={
           confirm === 'reject'
-            ? `Indiquez le motif du rejet de la demande de ${therapist.fullname || 'ce thérapeute'}.`
-            : `Voulez-vous approuver ${therapist.fullname || 'ce thérapeute'} ?`
+            ? `Indiquez le motif du rejet de la demande de ${getDisplayName(therapist) || 'ce thérapeute'}.`
+            : `Voulez-vous approuver ${getDisplayName(therapist) || 'ce thérapeute'} ?`
         }
         confirmText={confirm === 'reject' ? 'Rejeter' : 'Approuver'}
         destructive={confirm === 'reject'}

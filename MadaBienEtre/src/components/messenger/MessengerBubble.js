@@ -13,6 +13,7 @@ import ChatAvatar from '../chat/ChatAvatar';
 import LocationMessageCard from '../chat/LocationMessageCard';
 import AudioBubble from './AudioBubble';
 import { Sticker } from './EmojiStickerPanel';
+import { getDisplayName } from '../../utils/userName';
 
 const Ticks = ({ status, palette, onDark }) => {
   const base = onDark ? 'rgba(255,255,255,0.75)' : palette.meta;
@@ -115,7 +116,7 @@ const MessengerBubble = ({
     <View style={[styles.row, mine ? styles.rowMine : styles.rowOther]}>
       {!mine && groupChat ? (
         <View style={styles.avatarCol}>
-          {showSender ? <ChatAvatar uri={photo} name={msg.sender?.fullname} size={30} palette={palette} /> : null}
+          {showSender ? <ChatAvatar uri={photo} name={getDisplayName(msg.sender)} size={30} palette={palette} /> : null}
         </View>
       ) : null}
 
@@ -131,7 +132,7 @@ const MessengerBubble = ({
         >
           {showSender && !mine && groupChat && !isSticker && (
             <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.sender, { color: palette.primary }]} numberOfLines={1}>
-              {msg.sender?.fullname}{msg.sender?.role === 'ADMIN' ? ' · Admin' : ''}
+              {getDisplayName(msg.sender)}{msg.sender?.role === 'ADMIN' ? ' · Admin' : ''}
             </Text>
           )}
           {msg.is_forwarded && !msg.deleted && (

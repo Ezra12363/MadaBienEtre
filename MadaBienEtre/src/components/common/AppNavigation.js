@@ -81,6 +81,7 @@ import { colors, typography, spacing } from '../../theme';
 import BottomTabBar from './BottomTabBar';
 import LiveShareChip from './LiveShareChip';
 import CountBadge from './CountBadge';
+import { getDisplayName } from '../../utils/userName';
 
 // ============================================================
 // SEUIL RESPONSIVE
@@ -409,7 +410,7 @@ export const TopNavBar = ({
     user?.photoUrl ||
     null;
 
-  const initial = (user?.fullname || user?.name || 'U').charAt(0).toUpperCase();
+  const initial = (getDisplayName(user) || 'U').charAt(0).toUpperCase();
 
   return (
     <View style={styles.wrap}>
@@ -623,7 +624,7 @@ export const TopNavBar = ({
                     numberOfLines={1}
                     style={[{ fontFamily: typography.fontFamily.bold }, styles.profileInfoName]}
                   >
-                    {user?.fullname || user?.name || 'Utilisateur'}
+                    {getDisplayName(user) || 'Utilisateur'}
                   </Text>
 
                   {!!user?.email && (
@@ -688,7 +689,7 @@ export const TopNavBar = ({
                           { color: themeColors.text },
                         ]}
                       >
-                        {user?.fullname || user?.name || 'Utilisateur'}
+                        {getDisplayName(user) || 'Utilisateur'}
                       </Text>
 
                       {!!user?.email && (

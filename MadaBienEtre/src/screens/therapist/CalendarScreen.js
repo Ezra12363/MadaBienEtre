@@ -38,6 +38,7 @@ import Header from '../../components/common/Header';
 import bookingService from '../../services/bookingService';
 
 import { toastAdapters } from "../../utils/toast";
+import { getDisplayName } from '../../utils/userName';
 
 // ============================================================
 // COLORS
@@ -214,11 +215,7 @@ const canStartNow = (booking, now = Date.now()) => {
 const getClientName = (booking) => {
   return (
     booking?.client_name ??
-    booking?.client_fullname ??
-    booking?.client_full_name ??
-    booking?.client?.fullname ??
-    booking?.client?.full_name ??
-    booking?.client?.name ??
+    (getDisplayName(booking?.client) || undefined) ??
     'Client'
   );
 };

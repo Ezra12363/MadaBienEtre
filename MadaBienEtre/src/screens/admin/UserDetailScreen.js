@@ -31,7 +31,7 @@ import AdminUserAddressModal from '../../components/admin/AdminUserAddressModal'
 import AdminSpecialtiesManager from '../../components/admin/AdminSpecialtiesManager';
 import { normalizeMediaUrl } from '../../utils/mediaUrl';
 import PhoneInput from '../../components/common/PhoneInput';
-import { maskFullname, maskEmail, isValidEmail } from '../../utils/inputMasks';
+import { maskPersonName, maskEmail, isValidEmail } from '../../utils/inputMasks';
 import { validatePhoneNumber, formatE164ForDisplay } from '../../utils/phone';
 import {
   IS_WEB,
@@ -57,6 +57,7 @@ import {
 } from '../../components/admin/AdminDetailKit';
 import { typography } from '../../theme';
 
+import { getDisplayName } from '../../utils/userName';
 /* ============================================================
    HELPERS
 ============================================================ */
@@ -105,7 +106,8 @@ const UserDetailScreen = ({ navigation, route }) => {
 
   const [editMode, setEditMode] = useState(!!route?.params?.edit);
   const [editData, setEditData] = useState({
-    fullname: initialUser?.fullname || '',
+    last_name: initialUser?.last_name || '',
+    first_name: initialUser?.first_name || '',
     email: initialUser?.email || '',
     phone: initialUser?.phone || '',
     bio: initialUser?.bio || '',
@@ -230,7 +232,8 @@ const UserDetailScreen = ({ navigation, route }) => {
 
   const startEdit = () => {
     setEditData({
-      fullname: user?.fullname || '',
+      last_name: user?.last_name || '',
+      first_name: user?.first_name || '',
       email: user?.email || '',
       phone: user?.phone || '',
       bio: user?.bio || '',
@@ -242,10 +245,15 @@ const UserDetailScreen = ({ navigation, route }) => {
     if (!user?.id) return;
 
     // Validation du formulaire (nom, email, téléphone international)
-    const nextName = String(editData.fullname || '').trim();
+    const nextLastName = String(editData.last_name || '').trim();
+    const nextFirstName = String(editData.first_name || '').trim();
     const nextEmail = String(editData.email || '').trim().toLowerCase();
-    if (nextName.length < 2) {
-      showToast('Le nom complet doit contenir au moins 2 caractères.', 'error');
+    if (nextLastName.length < 2) {
+      showToast('Le nom doit contenir au moins 2 caractères.', 'error');
+      return;
+    }
+    if (nextFirstName.length < 2) {
+      showToast('Le prénom doit contenir au moins 2 caractères.', 'error');
       return;
     }
     if (!isValidEmail(nextEmail)) {
@@ -262,7 +270,8 @@ const UserDetailScreen = ({ navigation, route }) => {
 
     try {
       await adminService.updateUser(user.id, {
-        fullname: nextName,
+        last_name: nextLastName,
+        first_name: nextFirstName,
         email: nextEmail,
         phone: editData.phone,
         bio: editData.bio || user.bio,
@@ -291,7 +300,7 @@ const UserDetailScreen = ({ navigation, route }) => {
 
     setConfirm({
       title: newStatus ? 'Activer le compte' : 'Désactiver le compte',
-      message: `Voulez-vous ${action} le compte de ${user.fullname || 'cet utilisateur'} ?`,
+      message: `Voulez-vous ${action} le compte de ${getDisplayName(user) || 'cet utilisateur'} ?`,
       confirmText: newStatus ? 'Activer' : 'Désactiver',
       destructive: !newStatus,
       errorPrefix: `Impossible de ${action} le compte`,
@@ -311,7 +320,7 @@ const UserDetailScreen = ({ navigation, route }) => {
   const requestChangeRole = (newRole) => {
     if (!user?.id || newRole === user.role) return;
 
-    const name = user.fullname || 'cet utilisateur';
+    const name = getDisplayName(user) || 'cet utilisateur';
     const extra =
       newRole === 'ADMIN'
         ? '\n\n⚠️ Ce compte aura un accès complet à l\'administration.'
@@ -343,7 +352,7 @@ const UserDetailScreen = ({ navigation, route }) => {
 
     setConfirm({
       title: '🔑 Réinitialiser le mot de passe',
-      message: `Voulez-vous réinitialiser le mot de passe de ${user.fullname || 'cet utilisateur'} ?\n\nUn nouveau mot de passe sera généré.`,
+      message: `Voulez-vous réinitialiser le mot de passe de ${getDisplayName(user) || 'cet utilisateur'} ?\n\nUn nouveau mot de passe sera généré.`,
       confirmText: 'Réinitialiser',
       destructive: false,
       errorPrefix: 'Impossible de réinitialiser',
@@ -382,7 +391,7 @@ const UserDetailScreen = ({ navigation, route }) => {
 
     setConfirm({
       title: '⚠️ Suppression définitive',
-      message: `Voulez-vous supprimer définitivement ${user.fullname || 'cet utilisateur'} ?\n\nCette action est irréversible !`,
+      message: `Voulez-vous supprimer définitivement ${getDisplayName(user) || 'cet utilisateur'} ?\n\nCette action est irréversible !`,
       confirmText: 'Supprimer',
       destructive: true,
       errorPrefix: 'Impossible de supprimer',
@@ -433,7 +442,7 @@ const UserDetailScreen = ({ navigation, route }) => {
   const roleColor = getRoleColor(user.role);
   const verification = getVerification(user.verification_status);
   const hasCin = !!(user.cin_number && String(user.cin_number).trim() !== '');
-  const displayName = user.fullname || 'Utilisateur';
+  const displayName = getDisplayName(user) || 'Utilisateur';
 
   /* ---------------- PROFIL ---------------- */
 
@@ -442,7 +451,7 @@ const UserDetailScreen = ({ navigation, route }) => {
       avatar={
         <DetailAvatar
           uri={normalizeMediaUrl(user.profile_image)}
-          name={user.fullname}
+          name={getDisplayName(user)}
           color={roleColor}
           size={88}
           online={isTherapist ? !!user.is_online : undefined}
@@ -565,12 +574,23 @@ const UserDetailScreen = ({ navigation, route }) => {
 
   const editCard = (
     <DetailCard title="Modifier l'utilisateur" icon="create-outline">
-      <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.label, { color: themeColors.textSecondary }]}>Nom complet *</Text>
+      <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.label, { color: themeColors.textSecondary }]}>Nom *</Text>
       <TextInput
         style={[{ fontFamily: typography.fontFamily.regular }, inputStyle]}
-        value={editData.fullname}
-        onChangeText={(text) => setEditData((prev) => ({ ...prev, fullname: maskFullname(text) }))}
-        placeholder="Nom complet"
+        value={editData.last_name}
+        onChangeText={(text) => setEditData((prev) => ({ ...prev, last_name: maskPersonName(text) }))}
+        placeholder="Nom"
+        placeholderTextColor={themeColors.textSecondary}
+        autoCapitalize="words"
+        maxLength={100}
+      />
+
+      <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.label, { color: themeColors.textSecondary }]}>Prénom *</Text>
+      <TextInput
+        style={[{ fontFamily: typography.fontFamily.regular }, inputStyle]}
+        value={editData.first_name}
+        onChangeText={(text) => setEditData((prev) => ({ ...prev, first_name: maskPersonName(text) }))}
+        placeholder="Prénom"
         placeholderTextColor={themeColors.textSecondary}
         autoCapitalize="words"
         maxLength={100}
@@ -694,8 +714,8 @@ const UserDetailScreen = ({ navigation, route }) => {
           <DetailCard title="Pièce d'identité — CIN" icon="card-outline">
             <DocumentBlock
               url={user.identity_document_url}
-              viewerTitle={`Pièce d'identité (CIN) — ${user.fullname || 'Thérapeute'}`}
-              fileName={`CIN_${user.fullname || 'therapeute'}`}
+              viewerTitle={`Pièce d'identité (CIN) — ${getDisplayName(user) || 'Thérapeute'}`}
+              fileName={`CIN_${getDisplayName(user) || 'therapeute'}`}
               downloadLabel="Télécharger la CIN"
               missingText="Aucune photo du CIN n'a été téléversée."
               onOpen={openViewer}
@@ -706,8 +726,8 @@ const UserDetailScreen = ({ navigation, route }) => {
           <DetailCard title="Certificat professionnel" icon="ribbon-outline">
             <DocumentBlock
               url={user.certificate_professionnel}
-              viewerTitle={`Certificat professionnel — ${user.fullname || 'Thérapeute'}`}
-              fileName={`Certificat_${user.fullname || 'therapeute'}`}
+              viewerTitle={`Certificat professionnel — ${getDisplayName(user) || 'Thérapeute'}`}
+              fileName={`Certificat_${getDisplayName(user) || 'therapeute'}`}
               downloadLabel="Télécharger le certificat"
               missingText="Aucun certificat professionnel téléversé par ce thérapeute."
               onOpen={openViewer}
@@ -718,7 +738,7 @@ const UserDetailScreen = ({ navigation, route }) => {
           <DetailCard title="Spécialités" icon="leaf-outline">
             <AdminSpecialtiesManager
               therapistId={user.id}
-              therapistName={user.fullname}
+              therapistName={getDisplayName(user)}
               variant="compact"
             />
           </DetailCard>
@@ -773,7 +793,7 @@ const UserDetailScreen = ({ navigation, route }) => {
       <AdminUserAddressModal
         visible={showAddressModal}
         userId={user.id}
-        userName={user.fullname}
+        userName={getDisplayName(user)}
         onClose={() => setShowAddressModal(false)}
         onSaved={() => {
           fetchUser();

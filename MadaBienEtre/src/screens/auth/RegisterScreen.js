@@ -52,7 +52,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { typography } from '../../theme';
 import AppHeader from '../../components/common/AppHeader';
 import PhoneInput from '../../components/common/PhoneInput';
-import { maskFullname, maskEmail, isValidEmail, getPasswordRuleError } from '../../utils/inputMasks';
+import { maskPersonName, maskEmail, isValidEmail, getPasswordRuleError } from '../../utils/inputMasks';
 import { validatePhoneNumber } from '../../utils/phone';
 
 import { toastAdapters } from "../../utils/toast";
@@ -449,7 +449,8 @@ const RegisterScreen = ({ navigation }) => {
   const { isDark } = useTheme();
 
   const [formData, setFormData] = useState({
-    fullname: '',
+    last_name: '',
+    first_name: '',
     email: '',
     phone: '',
     password: '',
@@ -471,7 +472,8 @@ const RegisterScreen = ({ navigation }) => {
 
   const scrollRef = useRef(null);
 
-  const fullnameRef = useRef(null);
+  const lastNameRef = useRef(null);
+  const firstNameRef = useRef(null);
   const emailRef = useRef(null);
   const phoneRef = useRef(null);
   const passwordRef = useRef(null);
@@ -556,10 +558,17 @@ const RegisterScreen = ({ navigation }) => {
       const clean = String(value ?? '');
 
       switch (field) {
-        case 'fullname':
-          if (!clean.trim()) return 'Le nom complet est requis.';
+        case 'last_name':
+          if (!clean.trim()) return 'Le nom est requis.';
           if (clean.trim().length < 2) {
             return 'Le nom doit contenir au moins 2 caractères.';
+          }
+          return '';
+
+        case 'first_name':
+          if (!clean.trim()) return 'Le prénom est requis.';
+          if (clean.trim().length < 2) {
+            return 'Le prénom doit contenir au moins 2 caractères.';
           }
           return '';
 
@@ -615,7 +624,8 @@ const RegisterScreen = ({ navigation }) => {
     const newErrors = {};
 
     const fields = [
-      ['fullname', formData.fullname],
+      ['last_name', formData.last_name],
+      ['first_name', formData.first_name],
       ['email', formData.email],
       ['phone', formData.phone],
       ['password', formData.password],
@@ -712,7 +722,8 @@ const RegisterScreen = ({ navigation }) => {
       const first = Object.keys(errorObject)[0];
 
       const refs = {
-        fullname: fullnameRef,
+        last_name: lastNameRef,
+        first_name: firstNameRef,
         email: emailRef,
         phone: phoneRef,
         password: passwordRef,
@@ -754,7 +765,8 @@ const RegisterScreen = ({ navigation }) => {
             Object.entries(formData)
               .filter(([key]) =>
                 [
-                  'fullname',
+                  'last_name',
+                  'first_name',
                   'email',
                   'phone',
                   'password',
@@ -782,7 +794,8 @@ const RegisterScreen = ({ navigation }) => {
 
     try {
       const result = await register({
-        fullname: formData.fullname.trim(),
+        last_name: formData.last_name.trim(),
+        first_name: formData.first_name.trim(),
         email: formData.email.trim().toLowerCase(),
         phone: formData.phone.trim(),
         password: formData.password,
@@ -800,7 +813,8 @@ const RegisterScreen = ({ navigation }) => {
         setTimeout(() => {
           navigation.navigate('OTPVerification', {
             email: formData.email.trim().toLowerCase(),
-            fullname: formData.fullname.trim(),
+            last_name: formData.last_name.trim(),
+            first_name: formData.first_name.trim(),
           });
         }, 1300);
       } else {
@@ -887,16 +901,33 @@ const RegisterScreen = ({ navigation }) => {
       />
 
       <Field
-        inputRef={fullnameRef}
-        label="Nom complet"
+        inputRef={lastNameRef}
+        label="Nom"
         icon="person-outline"
-        value={formData.fullname}
-        onChangeText={text => updateField('fullname', maskFullname(text))}
-        placeholder="Ex. Jean Rakoto"
-        error={errors.fullname}
-        onFocus={() => scrollToInput(fullnameRef)}
+        value={formData.last_name}
+        onChangeText={text => updateField('last_name', maskPersonName(text))}
+        placeholder="Ex. Rakoto"
+        error={errors.last_name}
+        onFocus={() => scrollToInput(lastNameRef)}
         onBlur={() =>
-          validateField('fullname', formData.fullname)
+          validateField('last_name', formData.last_name)
+        }
+        isDark={isDark}
+        returnKeyType="next"
+        onSubmitEditing={() => focusField(firstNameRef)}
+      />
+
+      <Field
+        inputRef={firstNameRef}
+        label="Prénom"
+        icon="person-outline"
+        value={formData.first_name}
+        onChangeText={text => updateField('first_name', maskPersonName(text))}
+        placeholder="Ex. Jean"
+        error={errors.first_name}
+        onFocus={() => scrollToInput(firstNameRef)}
+        onBlur={() =>
+          validateField('first_name', formData.first_name)
         }
         isDark={isDark}
         returnKeyType="next"

@@ -41,6 +41,7 @@ import { emitChatChanged } from '../../utils/chatEvents';
 import { confirmAsync } from '../../utils/chatImage';
 import { formatListTime, notifyInfo, resolvePhotoUrl } from '../../utils/chatUi';
 import { cleanToken } from '../../utils/wsUrl';
+import { getDisplayName } from '../../utils/userName';
 
 const isTherapistRole = (role) => String(role || '').toUpperCase() === 'THERAPIST';
 
@@ -112,7 +113,7 @@ const ConversationsScreen = ({ navigation }) => {
       const params = {
         bookingId: c.booking_id,
         otherUserId: c.other_user?.id,
-        otherName: c.other_user?.fullname,
+        otherName: getDisplayName(c.other_user),
         otherPhoto: resolvePhotoUrl(c.other_user?.profile_image),
       };
       // Client : pile Messages (ChatDetail) — Thérapeute : écran racine TherapistChat
@@ -141,7 +142,7 @@ const ConversationsScreen = ({ navigation }) => {
   const deleteMine = useCallback(
     async (c) => {
       const n = c.my_count || 0;
-      const name = c.other_user?.fullname || 'cette personne';
+      const name = getDisplayName(c.other_user) || 'cette personne';
       const ok = await confirmAsync(
         'Supprimer tous vos messages ?',
         `${n > 0 ? `Les ${n} message${n > 1 ? 's' : ''} que vous avez envoyé${n > 1 ? 's' : ''}` : 'Les messages que vous avez envoyés'} ` +
@@ -199,13 +200,13 @@ const ConversationsScreen = ({ navigation }) => {
     if (!q) return items;
     return items.filter(
       (c) =>
-        String(c.other_user?.fullname || '').toLowerCase().includes(q) ||
+        String(getDisplayName(c.other_user) || '').toLowerCase().includes(q) ||
         String(c.last_message?.preview || '').toLowerCase().includes(q)
     );
   }, [items, query]);
 
   const renderItem = ({ item }) => {
-    const name = item.other_user?.fullname || 'Utilisateur';
+    const name = getDisplayName(item.other_user) || 'Utilisateur';
     const photo = resolvePhotoUrl(item.other_user?.profile_image);
     const last = item.last_message || {};
     const deleted = Boolean(last.deleted);
@@ -399,7 +400,7 @@ const ConversationsScreen = ({ navigation }) => {
 
       <ChatActionSheet
         visible={Boolean(menuFor)}
-        title={menuFor?.other_user?.fullname || 'Conversation'}
+        title={getDisplayName(menuFor?.other_user) || 'Conversation'}
         subtitle={menuFor?.booking_id ? `Réservation #${menuFor.booking_id}` : undefined}
         actions={menuActions}
         onClose={() => setMenuFor(null)}

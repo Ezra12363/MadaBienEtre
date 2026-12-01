@@ -65,7 +65,7 @@ def _get_valid_certificate(therapist_id: int, db: Session):
 def _certificate_to_response(certificate: TherapistCertificate) -> CertificateResponse:
     admin_name = None
     if certificate.verifier:
-        admin_name = certificate.verifier.fullname
+        admin_name = certificate.verifier.display_name
     return CertificateResponse(
         number=certificate.certificate_number,
         issued_at=certificate.issued_at,
@@ -239,7 +239,7 @@ async def verify_certificate_public(
     return PublicCertificateVerifyResponse(
         valid=(certificate.status == "valid"),
         certificate_number=certificate.certificate_number,
-        therapist_fullname=certificate.therapist.fullname if certificate.therapist else None,
+        therapist_name=certificate.therapist.display_name if certificate.therapist else None,
         issued_at=certificate.issued_at,
         status=certificate.status,
     )

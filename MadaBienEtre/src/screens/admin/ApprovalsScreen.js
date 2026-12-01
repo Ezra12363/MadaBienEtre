@@ -44,6 +44,7 @@ import { API_URL } from '../../config/env';
 
 import { normalizeMediaUrl } from '../../utils/mediaUrl';
 import { toastAdapters } from "../../utils/toast";
+import { getDisplayName } from '../../utils/userName';
 const IS_WEB = Platform.OS === 'web';
 
 // Sur le web : le texte passe à la ligne au lieu d'être coupé ("...")
@@ -191,8 +192,7 @@ const ConfirmationModal = ({
               ]}
               numberOfLines={1}
             >
-              {confirmation?.therapist
-                ?.fullname ||
+              {getDisplayName(confirmation?.therapist) ||
                 'Thérapeute'}
             </Text>
 
@@ -729,7 +729,7 @@ const ApprovalsScreen = () => {
       const matchesSearch =
         !query ||
         String(
-          item.fullname || ''
+          getDisplayName(item) || ''
         )
           .toLowerCase()
           .includes(query) ||
@@ -945,7 +945,7 @@ const ApprovalsScreen = () => {
     size = 48,
   }) => {
     const firstLetter =
-      item?.fullname
+      getDisplayName(item)
         ?.trim()
         ?.charAt(0)
         ?.toUpperCase() ||
@@ -1222,7 +1222,7 @@ const ApprovalsScreen = () => {
                 ]}
                 numberOfLines={1}
               >
-                {item.fullname ||
+                {getDisplayName(item) ||
                   'Nom non renseigné'}
               </Text>
 
@@ -1495,7 +1495,7 @@ const ApprovalsScreen = () => {
                 },
               ]}
             >
-              {item.fullname ||
+              {getDisplayName(item) ||
                 'Nom non renseigné'}
             </Text>
 

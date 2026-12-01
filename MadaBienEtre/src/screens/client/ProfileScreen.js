@@ -53,6 +53,8 @@ import ClientOnlineStatusCard from '../../components/client/ClientOnlineStatusCa
 
 import { normalizeMediaUrl } from '../../utils/mediaUrl';
 import { toastAdapters } from "../../utils/toast";
+import { getDisplayName } from '../../utils/userName';
+import { maskPersonName } from '../../utils/inputMasks';
 // ============================================================
 // CONSTANTS
 // ============================================================
@@ -246,7 +248,8 @@ const ProfileScreen = ({ navigation }) => {
   // ==========================================================
 
   const [profileData, setProfileData] = useState({
-    fullname: '',
+    last_name: '',
+    first_name: '',
     email: '',
     phone: '',
     bio: '',
@@ -1059,11 +1062,11 @@ const ProfileScreen = ({ navigation }) => {
   // ==========================================================
 
   const handleUpdateProfile = async () => {
-    if (!profileData.fullname.trim()) {
+    if (!profileData.last_name.trim() || !profileData.first_name.trim()) {
       showToast(
         'warning',
-        'Nom requis',
-        'Veuillez renseigner votre nom complet.'
+        'Nom et prénom requis',
+        'Veuillez renseigner votre nom et votre prénom.'
       );
       return;
     }
@@ -1083,8 +1086,11 @@ const ProfileScreen = ({ navigation }) => {
       }
 
       const updateData = {
-        fullname:
-          profileData.fullname.trim(),
+        last_name:
+          profileData.last_name.trim(),
+
+        first_name:
+          profileData.first_name.trim(),
 
         phone:
           profileData.phone?.trim() || '',
@@ -1337,8 +1343,11 @@ const ProfileScreen = ({ navigation }) => {
           : null;
 
       setProfileData({
-        fullname:
-          user.fullname || '',
+        last_name:
+          user.last_name || '',
+
+        first_name:
+          user.first_name || '',
 
         email:
           user.email || '',
@@ -2121,7 +2130,7 @@ const ProfileScreen = ({ navigation }) => {
                     }
                   >
                     {getInitials(
-                      user?.fullname
+                      getDisplayName(user)
                     )}
                   </Text>
                 </View>
@@ -2150,7 +2159,7 @@ const ProfileScreen = ({ navigation }) => {
             <Text
               style={[{ fontFamily: typography.fontFamily.regular }, styles.heroName]}
             >
-              {user?.fullname ||
+              {getDisplayName(user) ||
                 'Utilisateur'}
             </Text>
 
@@ -2419,7 +2428,7 @@ const ProfileScreen = ({ navigation }) => {
                       },
                     ]}
                   >
-                    Nom complet
+                    Nom
                   </Text>
 
                   <View
@@ -2452,7 +2461,7 @@ const ProfileScreen = ({ navigation }) => {
                         },
                       ]}
                       value={
-                        profileData.fullname
+                        profileData.last_name
                       }
                       onChangeText={(
                         text
@@ -2462,12 +2471,81 @@ const ProfileScreen = ({ navigation }) => {
                             previous
                           ) => ({
                             ...previous,
-                            fullname:
-                              text,
+                            last_name:
+                              maskPersonName(text),
                           })
                         )
                       }
-                      placeholder="Votre nom complet"
+                      placeholder="Votre nom"
+                      placeholderTextColor={
+                        themeColors
+                          .textSecondary
+                      }
+                    />
+                  </View>
+                </View>
+
+                <View
+                  style={styles.inputGroup}
+                >
+                  <Text
+                    style={[{ fontFamily: typography.fontFamily.regular }, 
+                      styles.inputLabel,
+                      {
+                        color:
+                          themeColors.text,
+                      },
+                    ]}
+                  >
+                    Prénom
+                  </Text>
+
+                  <View
+                    style={[
+                      styles.inputWrapper,
+                      {
+                        backgroundColor:
+                          themeColors.background,
+                        borderColor:
+                          themeColors.border ||
+                          '#E5E7EB',
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name="person-outline"
+                      size={19}
+                      color={
+                        themeColors
+                          .textSecondary
+                      }
+                    />
+
+                    <TextInput
+                      style={[{ fontFamily: typography.fontFamily.regular }, 
+                        styles.input,
+                        {
+                          color:
+                            themeColors.text,
+                        },
+                      ]}
+                      value={
+                        profileData.first_name
+                      }
+                      onChangeText={(
+                        text
+                      ) =>
+                        setProfileData(
+                          (
+                            previous
+                          ) => ({
+                            ...previous,
+                            first_name:
+                              maskPersonName(text),
+                          })
+                        )
+                      }
+                      placeholder="Votre prénom"
                       placeholderTextColor={
                         themeColors
                           .textSecondary
@@ -2920,9 +2998,9 @@ const ProfileScreen = ({ navigation }) => {
               <View>
                 <ProfileInfoRow
                   icon="person-outline"
-                  label="Nom complet"
+                  label="Nom et prénom"
                   value={
-                    user?.fullname ||
+                    getDisplayName(user) ||
                     'Non renseigné'
                   }
                   themeColors={

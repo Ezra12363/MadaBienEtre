@@ -27,6 +27,7 @@ from typing import Any, Dict, Optional, Tuple
 from sqlalchemy.orm import Session
 
 from ..core.config import settings
+from ..core.user_name import user_display_name
 from ..models.booking import Booking
 from ..models.finance import CommissionPayment
 from ..models.payment import Payment, Refund, Transaction
@@ -161,7 +162,7 @@ def finalize_payment(db: Session, payment_id: int) -> Tuple[Payment, bool]:
             client = db.query(User).filter(User.id == payment.user_id).first()
             pn.payment_anomaly(
                 payment,
-                getattr(client, "fullname", None) or "Le client",
+                user_display_name(client) or "Le client",
                 "duplicate",
                 f"Le paiement #{other.id} a déjà réglé cette réservation.",
             )
@@ -247,12 +248,12 @@ def finalize_payment(db: Session, payment_id: int) -> Tuple[Payment, bool]:
         pn.payment_completed(
             payment,
             therapist.id if therapist else None,
-            getattr(client, "fullname", None) or "Le client",
+            user_display_name(client) or "Le client",
             net,
             commission,
             is_cash,
             available=wallet.available_earnings if therapist else None,
-            therapist_name=getattr(therapist, "fullname", None),
+            therapist_name=user_display_name(therapist),
             card_due=card_due,
         )
     except Exception:  # noqa: BLE001
@@ -273,7 +274,7 @@ def mark_payment_failed(db: Session, payment: Payment, status: str = "failed", r
     if payment.status == "failed" and previous != "failed":
         try:
             client = db.query(User).filter(User.id == payment.user_id).first()
-            pn.payment_failed(payment, getattr(client, "fullname", None) or "Le client", reason)
+            pn.payment_failed(payment, user_display_name(client) or "Le client", reason)
         except Exception:  # noqa: BLE001
             logger.exception("Alerte d'échec non envoyée")
     return payment
@@ -303,7 +304,7 @@ def apply_gateway_result(db: Session, payment: Payment, result: Dict[str, Any]) 
                     client = db.query(User).filter(User.id == payment.user_id).first()
                     pn.payment_anomaly(
                         payment,
-                        getattr(client, "fullname", None) or "Le client",
+                        user_display_name(client) or "Le client",
                         "amount_mismatch",
                         f"montant attendu {mismatch['expected']}, montant encaissé {mismatch['received']}.",
                     )
@@ -418,7 +419,7 @@ def request_withdrawal(db: Session, therapist: User, data: Dict[str, Any]) -> Wi
     wallet = get_or_create_earnings(db, therapist.id)
     available = D(wallet.available_earnings)
     if amount > available:
-        pn.insufficient_balance(therapist.fullname, amount, available, "retrait")
+        pn.insufficient_balance(therapist.display_name, amount, available, "retrait")
         raise WalletError(f"Solde insuffisant (disponible : {fmt_ar(available)}).")
 
     fee = money(amount * D(cfg["withdrawal_fee_percent"]) / Decimal("100"))
@@ -443,7 +444,7 @@ def request_withdrawal(db: Session, therapist: User, data: Dict[str, Any]) -> Wi
     db.commit()
     db.refresh(withdrawal)
 
-    pn.withdrawal_requested(withdrawal, therapist.fullname)
+    pn.withdrawal_requested(withdrawal, therapist.display_name)
     return withdrawal
 
 
@@ -462,7 +463,7 @@ def _notify_therapist(
 
 def _therapist_name(db: Session, therapist_id: int) -> Optional[str]:
     row = db.query(User).filter(User.id == therapist_id).first()
-    return getattr(row, "fullname", None)
+    return user_display_name(row)
 
 
 def cancel_withdrawal(db: Session, withdrawal: Withdrawal) -> Withdrawal:
@@ -475,7 +476,7 @@ def cancel_withdrawal(db: Session, withdrawal: Withdrawal) -> Withdrawal:
     db.refresh(withdrawal)
     try:
         who = db.query(User).filter(User.id == withdrawal.therapist_id).first()
-        pn.withdrawal_cancelled(withdrawal, getattr(who, "fullname", None) or f"Thérapeute #{withdrawal.therapist_id}")
+        pn.withdrawal_cancelled(withdrawal, user_display_name(who) or f"Thérapeute #{withdrawal.therapist_id}")
     except Exception:  # noqa: BLE001
         logger.exception("Alerte d'annulation non envoyée")
     return withdrawal
@@ -733,7 +734,7 @@ def pay_commission(db: Session, therapist: User, data: Dict[str, Any]) -> Commis
 
     if method == "wallet":
         if D(wallet.available_earnings) < amount:
-            pn.insufficient_balance(therapist.fullname, amount, wallet.available_earnings, "paiement de commission")
+            pn.insufficient_balance(therapist.display_name, amount, wallet.available_earnings, "paiement de commission")
             raise WalletError(f"Solde insuffisant (disponible : {fmt_ar(wallet.available_earnings)}).")
         wallet.available_earnings = D(wallet.available_earnings) - amount
         wallet.pending_commission = D(wallet.pending_commission) - amount
@@ -746,7 +747,7 @@ def pay_commission(db: Session, therapist: User, data: Dict[str, Any]) -> Commis
     db.commit()
     db.refresh(cp)
 
-    pn.commission_submitted(cp, therapist.fullname, auto_validated=(cp.status != "pending"))
+    pn.commission_submitted(cp, therapist.display_name, auto_validated=(cp.status != "pending"))
     return cp
 
 

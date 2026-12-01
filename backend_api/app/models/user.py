@@ -3,13 +3,30 @@ from sqlalchemy import Column, Integer, String, Boolean, DECIMAL, TIMESTAMP, Tex
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from ..core.database import Base
+from ..core.user_name import compose_name
+
+
+def name_search_clause(entity, term):
+    """
+    Filtre SQL (insensible à la casse) sur last_name / first_name / « nom prénom » / « prénom nom ».
+    `entity` = User ou un alias (aliased(User)).
+    """
+    from sqlalchemy import or_
+    like = term if "%" in term else f"%{term}%"
+    return or_(
+        entity.last_name.ilike(like),
+        entity.first_name.ilike(like),
+        (entity.last_name + " " + entity.first_name).ilike(like),
+        (entity.first_name + " " + entity.last_name).ilike(like),
+    )
 
 
 class User(Base):
     __tablename__ = "users"
     
     id = Column(Integer, primary_key=True, index=True)
-    fullname = Column(String(100), nullable=False)
+    last_name = Column(String(100), nullable=False)             # Nom
+    first_name = Column(String(100), nullable=False, default='')  # Prénom
     email = Column(String(100), unique=True, nullable=False, index=True)
     phone = Column(String(20), unique=True, nullable=False, index=True)
     password = Column(String(255), nullable=False)
@@ -102,14 +119,14 @@ class User(Base):
         return self.verification_status == "approved"
     
     @property
-    def full_name(self):
-        return self.fullname
-    
-    @property
     def display_name(self):
-        if self.role == "THERAPIST":
-            return f"{self.fullname} (Thérapeute)"
-        return self.fullname
+        """Nom et prénom affichés = last_name + first_name (seule source d'affichage)."""
+        return compose_name(self.last_name, self.first_name)
+
+    @classmethod
+    def name_search(cls, term):
+        """Filtre SQL de recherche sur nom / prénom / « nom prénom » / « prénom nom »."""
+        return name_search_clause(cls, term)
     
     def get_location(self):
         if self.latitude and self.longitude:
@@ -125,7 +142,9 @@ class User(Base):
     def to_dict(self):
         return {
             "id": self.id,
-            "fullname": self.fullname,
+            "last_name": self.last_name,
+            "first_name": self.first_name,
+            "display_name": self.display_name,
             "email": self.email,
             "phone": self.phone,
             "role": self.role,

@@ -1,11 +1,11 @@
 // src/components/ai/AIRecommendationCard.js
 // Carte thérapeute (recommandation IA OU classement "meilleurs thérapeutes").
 //
-// Champs lus (tous optionnels sauf fullname) :
-//   /ai/recommend-therapist : therapist_id, fullname, rating, total_reviews,
+// Champs lus (tous optionnels sauf last_name/first_name) :
+//   /ai/recommend-therapist : therapist_id, last_name, first_name, display_name, rating, total_reviews,
 //        score, distance_km, experience_years, price_suggested, base_price,
 //        availability, reason, profile_image
-//   /ai/best-therapists     : id, fullname, rating, total_reviews,
+//   /ai/best-therapists     : id, last_name, first_name, display_name, rating, total_reviews,
 //        experience_years, base_price, profile_image
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,6 +14,7 @@ import { colors, spacing, typography } from '../../theme';
 import { formatAr } from './aiHelpers';
 
 import { normalizeMediaUrl } from '../../utils/mediaUrl';
+import { getDisplayName } from '../../utils/userName';
 const scoreColor = (score) => {
   if (score >= 80) return colors.success;
   if (score >= 60) return colors.warning;
@@ -68,7 +69,7 @@ const AIRecommendationCard = ({
           ) : (
             <View style={styles.avatarFallback}>
               <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.avatarText]}>
-                {(therapist.fullname || 'T').charAt(0).toUpperCase()}
+                {(getDisplayName(therapist) || 'T').charAt(0).toUpperCase()}
               </Text>
             </View>
           )}
@@ -76,7 +77,7 @@ const AIRecommendationCard = ({
 
         <View style={styles.info}>
           <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.name, { color: themeColors.text }]} numberOfLines={1}>
-            {therapist.fullname || 'Thérapeute'}
+            {getDisplayName(therapist) || 'Thérapeute'}
           </Text>
           <View style={styles.ratingRow}>
             <Ionicons name="star" size={13} color="#FFB300" />

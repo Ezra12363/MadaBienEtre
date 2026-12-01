@@ -75,7 +75,8 @@ router = APIRouter(tags=["Users"])
 
 # Champs dont la modification par un admin est signalée par email à l'utilisateur
 ADMIN_EDIT_LABELS = {
-    "fullname": "Nom",
+    "last_name": "Nom",
+    "first_name": "Prénom",
     "email": "Email",
     "phone": "Téléphone",
     "address": "Adresse",
@@ -191,7 +192,7 @@ async def get_users(
             search_term = f"%{search}%"
             query = query.filter(
                 or_(
-                    User.fullname.ilike(search_term),
+                    User.name_search(search_term),
                     User.email.ilike(search_term),
                     User.phone.ilike(search_term),
                 )
@@ -256,7 +257,8 @@ async def create_user(
         hashed_password = get_password_hash(user_data.password)
 
         new_user = User(
-            fullname=user_data.fullname.strip(),
+            last_name=user_data.last_name.strip(),
+            first_name=user_data.first_name.strip(),
             email=email_value,
             phone=user_data.phone,
             password=hashed_password,
@@ -276,7 +278,7 @@ async def create_user(
         db.refresh(new_user)
 
         logger.info(
-            f"Utilisateur créé par l'admin {current_user.fullname}: "
+            f"Utilisateur créé par l'admin {current_user.display_name}: "
             f"{new_user.email} ({new_user.role})"
         )
 
@@ -486,7 +488,8 @@ async def delete_user(
         # Copie des informations AVANT la suppression : l'email de confirmation
         # est envoyé une fois la suppression réussie (même pour un compte admin).
         deleted_snapshot = SimpleNamespace(
-            id=user.id, fullname=user.fullname, email=user.email,
+            id=user.id, last_name=user.last_name, first_name=user.first_name,
+            display_name=user.display_name, email=user.email,
             phone=user.phone, role=user.role,
         )
 
@@ -497,7 +500,7 @@ async def delete_user(
             logger.warning(
                 f"⚠️ Suppression définitive de l'utilisateur "
                 f"{user.id} ({user.email}) par "
-                f"{current_user.fullname}"
+                f"{current_user.display_name}"
             )
 
             # Nettoyage générique de TOUTES les données liées (réservations, paiements,
@@ -536,7 +539,7 @@ async def delete_user(
 
         logger.info(
             f"🗑️ Utilisateur {user_id} désactivé "
-            f"(suppression logique) par {current_user.fullname}"
+            f"(suppression logique) par {current_user.display_name}"
         )
 
         notify_account_deleted(deleted_snapshot, admin=current_user, permanent=False)
@@ -933,7 +936,7 @@ async def toggle_user_status(
             notify_account_deactivated(user, admin=current_user, reason=request.reason)
 
         status_text = "activé" if request.is_active else "désactivé"
-        logger.info(f"Utilisateur {user_id} {status_text} par {current_user.fullname}")
+        logger.info(f"Utilisateur {user_id} {status_text} par {current_user.display_name}")
 
         return {
             "message": f"Utilisateur {status_text} avec succès",
@@ -1021,7 +1024,7 @@ async def change_user_role(
 
         logger.info(
             f"Rôle de l'utilisateur {user_id} : {old_role} → {new_role} "
-            f"(par {current_user.fullname})"
+            f"(par {current_user.display_name})"
         )
 
         # ✉️ Email + notification à l'utilisateur concerné (ne doit jamais faire échouer l'action)
@@ -1091,7 +1094,7 @@ async def reset_user_password(
 
         logger.info(
             f"Mot de passe réinitialisé pour l'utilisateur {user_id} "
-            f"par {current_user.fullname}"
+            f"par {current_user.display_name}"
         )
 
         return {
@@ -1153,7 +1156,8 @@ async def bulk_user_action(
         for user in users:
             if request.action == "delete":
                 deleted_snapshots.append(SimpleNamespace(
-                    id=user.id, fullname=user.fullname, email=user.email,
+                    id=user.id, last_name=user.last_name, first_name=user.first_name,
+            display_name=user.display_name, email=user.email,
                     phone=user.phone, role=user.role,
                 ))
                 files_to_remove += purge_user(db, user)

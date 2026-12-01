@@ -38,7 +38,7 @@ class VerificationStatusResponse(BaseModel):
 class PublicCertificateVerifyResponse(BaseModel):
     valid: bool
     certificate_number: Optional[str] = None
-    therapist_fullname: Optional[str] = None
+    therapist_name: Optional[str] = None
     issued_at: Optional[datetime] = None
     status: Optional[str] = None
 

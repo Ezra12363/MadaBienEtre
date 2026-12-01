@@ -40,6 +40,7 @@ import {
 } from '../../utils/messengerUtils';
 import { useWindowDimensions } from 'react-native';
 import { typography } from '../../theme';
+import { getDisplayName } from '../../utils/userName';
 
 let Clipboard = null;
 try {
@@ -278,9 +279,9 @@ const MessengerChatScreen = ({ navigation, route }) => {
 
   const localMessage = (extra) => ({
     id: null, client_id: newClientId(), conversation_id: conversationId,
-    sender: { id: me, fullname: user?.fullname, role: user?.role, profile_image: user?.profile_image },
+    sender: { id: me, last_name: user?.last_name, first_name: user?.first_name, display_name: getDisplayName(user), role: user?.role, profile_image: user?.profile_image },
     created_at: new Date().toISOString(), local_status: 'sending', reactions: [], allow_reply: true,
-    reply_to: replyTo ? { id: replyTo.id, sender_name: replyTo.sender?.fullname, preview: replyTo.content || 'Pièce jointe' } : null,
+    reply_to: replyTo ? { id: replyTo.id, sender_name: getDisplayName(replyTo.sender), preview: replyTo.content || 'Pièce jointe' } : null,
     ...extra,
   });
 
@@ -497,9 +498,9 @@ const MessengerChatScreen = ({ navigation, route }) => {
     if (isPair && peer && peer.role !== 'ADMIN') {
       a.push({
         key: 'block', icon: 'ban', destructive: !detail.blocked_by_me,
-        label: detail.blocked_by_me ? 'Débloquer' : `Bloquer ${peer.fullname}`,
+        label: detail.blocked_by_me ? 'Débloquer' : `Bloquer ${getDisplayName(peer)}`,
         onPress: async () => {
-          if (!detail.blocked_by_me && !(await confirmAsync('Bloquer', `${peer.fullname} ne pourra plus vous écrire ni vous appeler.`, 'Bloquer'))) return;
+          if (!detail.blocked_by_me && !(await confirmAsync('Bloquer', `${getDisplayName(peer)} ne pourra plus vous écrire ni vous appeler.`, 'Bloquer'))) return;
           const res = detail.blocked_by_me ? await messengerService.unblock(peer.id) : await messengerService.block(peer.id);
           if (res.success) loadDetail(); else toast(res.error);
         },

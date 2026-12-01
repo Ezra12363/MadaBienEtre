@@ -9,6 +9,7 @@ import useBottomInset from '../../hooks/useBottomInset';
 import EmojiStickerPanel from './EmojiStickerPanel';
 import VoiceRecorderBar from './VoiceRecorderBar';
 import { typography } from '../../theme';
+import { getDisplayName } from '../../utils/userName';
 
 const MessengerComposer = ({
   palette, disabledReason, replyTo, editing, onCancelContext, adminAllowReplyToggle,
@@ -71,7 +72,7 @@ const MessengerComposer = ({
         <View style={[styles.context, { backgroundColor: palette.primarySoft, borderLeftColor: palette.primary }]}>
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: typography.fontFamily.bold, color: palette.primary, fontSize: 12, fontWeight: '700' }}>
-              {editing ? 'Modifier le message' : `Répondre à ${replyTo.sender?.fullname || ''}`}
+              {editing ? 'Modifier le message' : `Répondre à ${getDisplayName(replyTo.sender) || ''}`}
             </Text>
             <Text style={{ fontFamily: typography.fontFamily.regular, color: palette.text, fontSize: 12 }} numberOfLines={1}>
               {editing ? editing.content : replyTo.content || replyTo.preview || 'Pièce jointe'}

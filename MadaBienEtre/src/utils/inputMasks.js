@@ -7,8 +7,9 @@
 
 import { validatePhoneNumber } from './phone';
 
-/** Nom complet : lettres (accents inclus), espaces, tiret, apostrophe, point. Pas de chiffres. */
-export const maskFullname = (value) =>
+/** Nom de personne : lettres (accents inclus), espaces, tiret, apostrophe, point. Pas de chiffres.
+ *  Utilisé pour `last_name` (Nom), `first_name` (Prénom), titulaire de compte, contact d'urgence… */
+export const maskPersonName = (value) =>
   String(value || '')
     .replace(/[^A-Za-zÀ-ÖØ-öø-ÿ'’.\-\s]/g, '')
     .replace(/\s{2,}/g, ' ')
@@ -156,11 +157,30 @@ export const rules = {
   maxLen: (n, label = 'Ce champ') => (v) =>
     String(v ?? '').length > n ? `${label} ne doit pas dépasser ${n} caractères.` : '',
 
-  fullname: (v) => {
-    if (isEmpty(v)) return 'Le nom complet est requis.';
+  /** Nom de personne générique (titulaire de compte, contact d'urgence…). */
+  personName: (v) => {
+    if (isEmpty(v)) return 'Le nom est requis.';
     const s = String(v).trim();
     if (s.length < 3) return 'Le nom doit contenir au moins 3 caractères.';
     if (!/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(s)) return 'Le nom doit contenir des lettres.';
+    return '';
+  },
+
+  /** Nom (last_name) — obligatoire. */
+  lastName: (v) => {
+    if (isEmpty(v)) return 'Le nom est requis.';
+    const s = String(v).trim();
+    if (s.length < 2) return 'Le nom doit contenir au moins 2 caractères.';
+    if (!/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(s)) return 'Le nom doit contenir des lettres.';
+    return '';
+  },
+
+  /** Prénom (first_name) — obligatoire. */
+  firstName: (v) => {
+    if (isEmpty(v)) return 'Le prénom est requis.';
+    const s = String(v).trim();
+    if (s.length < 2) return 'Le prénom doit contenir au moins 2 caractères.';
+    if (!/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(s)) return 'Le prénom doit contenir des lettres.';
     return '';
   },
 

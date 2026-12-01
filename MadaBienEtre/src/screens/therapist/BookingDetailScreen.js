@@ -62,6 +62,7 @@ import {
   formatMadagascarTime,
   formatMadagascarDateTimeLong,
 } from '../../utils/timeAgo';
+import { getDisplayName } from '../../utils/userName';
 
 // ============================================================
 // CONSTANTES
@@ -892,11 +893,7 @@ const BookingDetailScreen = ({
 
   const clientName =
     booking?.client_name ||
-    booking?.client_fullname ||
-    booking?.client_full_name ||
-    clientObject?.fullname ||
-    clientObject?.full_name ||
-    clientObject?.name ||
+    getDisplayName(clientObject) ||
     clientObject?.username ||
     'Client';
 

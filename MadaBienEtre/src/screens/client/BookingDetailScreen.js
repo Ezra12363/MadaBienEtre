@@ -80,6 +80,7 @@ import {
 
 import { toastAdapters } from "../../utils/toast";
 
+import { getDisplayName } from '../../utils/userName';
 // ============================================================
 // NORMALIZE STATUS
 // ============================================================
@@ -400,48 +401,25 @@ const getAssignedTherapistId = (booking) => {
 };
 
 // ============================================================
-// GET THERAPIST FULL NAME
+// GET THERAPIST DISPLAY NAME
 // ============================================================
 
-const getTherapistFullName = (
+const getTherapistDisplayName = (
   profile,
   bookingTherapist,
   booking
 ) => {
-  const firstName =
-    profile?.first_name ??
-    profile?.firstname ??
-    profile?.firstName ??
-    bookingTherapist?.first_name ??
-    bookingTherapist?.firstname ??
-    bookingTherapist?.firstName ??
-    '';
-
-  const lastName =
-    profile?.last_name ??
-    profile?.lastname ??
-    profile?.lastName ??
-    bookingTherapist?.last_name ??
-    bookingTherapist?.lastname ??
-    bookingTherapist?.lastName ??
-    '';
-
   const composedName =
-    `${firstName} ${lastName}`.trim();
+    getDisplayName(profile) ||
+    getDisplayName(bookingTherapist);
 
   if (composedName) {
     return composedName;
   }
 
   const possibleName =
-    profile?.fullname ??
-    profile?.full_name ??
-    profile?.fullName ??
     profile?.name ??
     profile?.display_name ??
-    bookingTherapist?.fullname ??
-    bookingTherapist?.full_name ??
-    bookingTherapist?.fullName ??
     bookingTherapist?.name ??
     bookingTherapist?.display_name ??
     booking?.therapist_name ??
@@ -1267,7 +1245,7 @@ const BookingDetailScreen = ({
     Boolean(assignedTherapistId);
 
   const therapistName =
-    getTherapistFullName(
+    getTherapistDisplayName(
       therapistProfile,
       therapistFromBooking,
       booking

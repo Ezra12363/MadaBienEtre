@@ -25,6 +25,7 @@ from ...ai.recommender import (
     suggest_when_empty,
 )
 from ...models.booking import Booking
+from ...core.user_name import name_fields
 from ...models.user import User
 from ..mg_time import mg_now
 
@@ -226,7 +227,7 @@ def find_nearby_therapists(
                 available_in_min=delay,
                 offers_massage_type=offers,
                 extra={
-                    "fullname": t.fullname,
+                    **name_fields(t),
                     "profile_image": t.profile_image,
                     "base_price": float(t.base_price) if t.base_price else None,
                     "is_online": bool(t.is_online),
@@ -251,7 +252,9 @@ def _to_item(s: ScoredCandidate) -> Dict[str, Any]:
     reason = " | ".join(f"{labels[k]} {v * 100:.0f} %" for k, v in best)
     return {
         "therapist_id": c.therapist_id,
-        "fullname": c.extra.get("fullname"),
+        "last_name": c.extra.get("last_name"),
+        "first_name": c.extra.get("first_name"),
+        "display_name": c.extra.get("display_name"),
         "score": round(s.score * 100, 2),  # 0..100
         "price": c.price,
         "price_suggested": c.price,
@@ -364,7 +367,7 @@ async def get_popular_therapists(db: Session, limit: int = 10) -> List[Dict[str,
     )
     return [
         {
-            "id": t.id, "fullname": t.fullname, "rating": float(t.rating or 0),
+            "id": t.id, **name_fields(t), "rating": float(t.rating or 0),
             "total_reviews": t.total_reviews or 0, "profile_image": t.profile_image,
             "base_price": float(t.base_price) if t.base_price else None,
             "experience_years": t.experience_years or 0, "is_online": t.is_online,

@@ -62,6 +62,7 @@ import AINegotiationAdvisor from '../../components/ai/AINegotiationAdvisor';
 
 import { toastAdapters } from "../../utils/toast";
 import { typography } from '../../theme';
+import { getDisplayName } from '../../utils/userName';
 
 // ============================================================
 // CONFIRMATION MODAL
@@ -424,10 +425,7 @@ const NegotiationScreen = ({
   const clientName =
     params.clientName ??
     params.client_name ??
-    params.booking?.client?.fullname ??
-    params.booking?.client?.full_name ??
-    params.booking?.client?.name ??
-    params.booking?.client_fullname ??
+    (getDisplayName(params.booking?.client) || undefined) ??
     params.booking?.client_name ??
     'Client';
 

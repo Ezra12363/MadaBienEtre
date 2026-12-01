@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
 from ..core.config import settings
+from ..core.user_name import user_display_name
 from ..models.finance import PaymentCard, StripeCustomer
 from ..models.user import User
 from . import payment_gateway as gateway
@@ -107,7 +108,7 @@ def get_customer_id(db: Session, user: User, create: bool = True) -> Optional[st
         try:
             customer = stripe.Customer.create(
                 email=getattr(user, "email", None) or None,
-                name=getattr(user, "fullname", None) or None,
+                name=user_display_name(user) or None,
                 phone=getattr(user, "phone", None) or None,
                 metadata={"user_id": str(user.id), "platform": "mada_bienetre"},
             )
@@ -199,7 +200,7 @@ def list_cards(db: Session, user: User, sync: bool = True) -> List[Dict[str, Any
         .order_by(PaymentCard.is_default.desc(), PaymentCard.id.desc())
         .all()
     )
-    return [serialize(c, getattr(user, "fullname", None)) for c in rows]
+    return [serialize(c, user_display_name(user)) for c in rows]
 
 
 def get_card(db: Session, user_id: int, card_id: int) -> PaymentCard:
@@ -246,13 +247,13 @@ def start_setup(db: Session, user: User, return_url: Optional[str] = None) -> Di
             last4="4242",
             exp_month=12,
             exp_year=2030,
-            holder_name=getattr(user, "fullname", None),
+            holder_name=user_display_name(user),
             is_default=not has_default,
         )
         db.add(card)
         db.commit()
         db.refresh(card)
-        return {"url": None, "added": serialize(card, getattr(user, "fullname", None)), "sandbox": True}
+        return {"url": None, "added": serialize(card, user_display_name(user)), "sandbox": True}
 
     if not stripe_configured():
         raise CardError("Le paiement par carte n'est pas encore configuré par l'administrateur.")

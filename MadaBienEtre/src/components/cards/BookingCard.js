@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { colors, spacing, typography } from '../../theme';
+import { getDisplayName } from '../../utils/userName';
 
 const BookingCard = ({ booking, onPress, compact = false }) => {
   const { colors: themeColors } = useTheme();
@@ -85,7 +86,7 @@ const BookingCard = ({ booking, onPress, compact = false }) => {
           <View style={styles.detailRow}>
             <Ionicons name="person-outline" size={14} color={themeColors.textSecondary} />
             <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.detailText, { color: themeColors.textSecondary }]}>
-              {booking.client?.fullname || 'Client'}
+              {getDisplayName(booking.client) || 'Client'}
             </Text>
           </View>
           <View style={styles.detailRow}>

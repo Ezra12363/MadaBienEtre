@@ -17,6 +17,7 @@ from datetime import datetime
 from typing import Any, Dict, Optional
 
 from ..core.config import settings
+from ..core.user_name import user_display_name, name_fields
 from ..models.user import User
 from .email_service import render_email, send_email
 from .mg_time import fmt_mg, iso_utc
@@ -126,7 +127,7 @@ def _certificate_attachment(certificate: Any, db: Any) -> Optional[tuple]:
 
 def _account_rows(user: User) -> Dict[str, Any]:
     return {
-        "Nom": user.fullname,
+        "Nom": user.display_name,
         "Email": user.email,
         "Téléphone": "" if str(user.phone or "").startswith("SOC") else user.phone,
         "Type de compte": role_label(user.role),
@@ -145,7 +146,7 @@ def notify_admins_new_account(user: User, source: str = "email") -> int:
         via = {"google": "Google", "apple": "Apple"}.get(source)
 
         lines = [
-            f"{role_label(user.role)} : {user.fullname} (ID #{user.id})",
+            f"{role_label(user.role)} : {user.display_name} (ID #{user.id})",
             f"Email : {user.email}",
             f"Téléphone : {phone or 'non renseigné'}",
             f"Inscrit le : {fmt_mg(created)}",
@@ -161,7 +162,7 @@ def notify_admins_new_account(user: User, source: str = "email") -> int:
         data = {
             "user_id": user.id,
             "role": str(user.role).upper(),
-            "fullname": user.fullname,
+            **name_fields(user),
             "email": user.email,
             "phone": phone,
             "created_at": iso_utc(created),
@@ -190,7 +191,7 @@ def notify_admins_new_account(user: User, source: str = "email") -> int:
 # 2. OTP vérifié -> « en attente d'activation »
 # ------------------------------------------------------------
 def send_pending_activation_email(user: User, source: str = "email") -> None:
-    email, name = user.email, user.fullname
+    email, name = user.email, user.display_name
     rows = _account_rows(user)
     verified = "Votre adresse email a bien été vérifiée." if source == "email" else \
         "Votre compte a bien été créé et votre adresse email est vérifiée."
@@ -224,7 +225,7 @@ def notify_account_activated(
     db: Any = None,
 ) -> None:
     when = fmt_mg(datetime.utcnow())
-    admin_name = getattr(admin, "fullname", None) or "Un administrateur"
+    admin_name = user_display_name(admin) or "Un administrateur"
     is_therapist = str(user.role).upper() == "THERAPIST"
 
     if certificate is not None and not certificate_number:
@@ -257,7 +258,7 @@ def notify_account_activated(
         subject = "Mada Bien-être - Votre compte a été activé"
     body = _email_layout(
         title,
-        f"<p>Bonjour {_e(user.fullname)},</p>"
+        f"<p>Bonjour {_e(user.display_name)},</p>"
         "<p>Bonne nouvelle : <strong>votre compte Mada Bien-être a été activé</strong>. "
         "Vous pouvez dès maintenant vous connecter.</p>",
         rows,
@@ -265,7 +266,7 @@ def notify_account_activated(
         button=_login_button(),
     )
     text = (
-        f"Bonjour {user.fullname},\n\nVotre compte Mada Bien-être a été activé le {when} "
+        f"Bonjour {user.display_name},\n\nVotre compte Mada Bien-être a été activé le {when} "
         f"par {admin_name}. Vous pouvez dès maintenant vous connecter."
         + ("\n\nVotre certificat officiel (PDF) est joint à cet email." if attachment else "")
         + "\n\nConnectez-vous à l'application avec votre adresse email et votre mot de passe, puis "
@@ -320,14 +321,14 @@ def notify_therapist_rejected(user: User, admin: Optional[User] = None, reason: 
 
     body = _email_layout(
         "Votre compte n'a pas été validé",
-        f"<p>Bonjour {_e(user.fullname)},</p>"
+        f"<p>Bonjour {_e(user.display_name)},</p>"
         "<p>Après vérification de votre dossier, <strong>votre compte thérapeute n'a pas été validé</strong>.</p>",
         rows,
         "<p>Vous pouvez compléter votre profil et vos documents depuis l'application, "
         "ou contacter l'équipe Mada Bien-être pour plus d'informations.</p>",
     )
     text = (
-        f"Bonjour {user.fullname},\n\nVotre compte thérapeute n'a pas été validé."
+        f"Bonjour {user.display_name},\n\nVotre compte thérapeute n'a pas été validé."
         + (f"\nMotif : {reason}" if reason else "")
         + "\n\nMada Bien-être"
     )
@@ -364,7 +365,7 @@ def notify_account_deactivated(
 ) -> None:
     reason = (reason or "").strip()
     when = fmt_mg(datetime.utcnow())
-    admin_name = getattr(admin, "fullname", None) or "Un administrateur"
+    admin_name = user_display_name(admin) or "Un administrateur"
 
     rows = _account_rows(user)
     rows["Désactivé le"] = when
@@ -375,7 +376,7 @@ def notify_account_deactivated(
 
     body = _email_layout(
         "Votre compte a été désactivé",
-        f"<p>Bonjour {_e(user.fullname)},</p>"
+        f"<p>Bonjour {_e(user.display_name)},</p>"
         "<p>Nous vous informons que <strong>votre compte Mada Bien-être a été désactivé</strong> "
         "par un administrateur. Vous ne pouvez plus vous connecter pour le moment.</p>",
         rows,
@@ -384,7 +385,7 @@ def notify_account_deactivated(
         alert=True,
     )
     text = (
-        f"Bonjour {user.fullname},\n\nVotre compte Mada Bien-être a été désactivé le {when} par {admin_name}."
+        f"Bonjour {user.display_name},\n\nVotre compte Mada Bien-être a été désactivé le {when} par {admin_name}."
         + (f"\nMotif : {reason}" if reason else "")
         + "\n\nPour toute question, contactez l'équipe Mada Bien-être.\n\nMada Bien-être"
     )
@@ -425,7 +426,7 @@ def notify_account_updated(
     if not changes:
         return
     when = fmt_mg(datetime.utcnow())
-    admin_name = getattr(admin, "fullname", None) or "Un administrateur"
+    admin_name = user_display_name(admin) or "Un administrateur"
 
     rows: Dict[str, Any] = {}
     for label, old, new in changes:
@@ -437,7 +438,7 @@ def notify_account_updated(
 
     body = _email_layout(
         "Votre compte a été modifié",
-        f"<p>Bonjour {_e(user.fullname)},</p>"
+        f"<p>Bonjour {_e(user.display_name)},</p>"
         "<p>Un administrateur a <strong>modifié les informations de votre compte</strong> Mada Bien-être. "
         "Voici le détail (ancienne valeur → nouvelle valeur) :</p>",
         rows,
@@ -447,7 +448,7 @@ def notify_account_updated(
     )
     lines = "\n".join(f"- {k} : {v}" for k, v in rows.items())
     text = (
-        f"Bonjour {user.fullname},\n\nUn administrateur a modifié votre compte Mada Bien-être :\n"
+        f"Bonjour {user.display_name},\n\nUn administrateur a modifié votre compte Mada Bien-être :\n"
         f"{lines}\n\nMada Bien-être"
     )
     subject = "Mada Bien-être - Votre compte a été modifié"
@@ -482,7 +483,7 @@ def notify_account_updated(
 # ------------------------------------------------------------
 def notify_password_reset(user: User, new_password: str, admin: Optional[User] = None) -> None:
     when = fmt_mg(datetime.utcnow())
-    admin_name = getattr(admin, "fullname", None) or "Un administrateur"
+    admin_name = user_display_name(admin) or "Un administrateur"
 
     rows = {
         "Email de connexion": user.email,
@@ -492,7 +493,7 @@ def notify_password_reset(user: User, new_password: str, admin: Optional[User] =
     }
     body = _email_layout(
         "Votre mot de passe a été réinitialisé",
-        f"<p>Bonjour {_e(user.fullname)},</p>"
+        f"<p>Bonjour {_e(user.display_name)},</p>"
         "<p>Un administrateur a <strong>réinitialisé le mot de passe</strong> de votre compte Mada Bien-être. "
         "Utilisez les identifiants ci-dessous pour vous connecter :</p>",
         rows,
@@ -501,7 +502,7 @@ def notify_password_reset(user: User, new_password: str, admin: Optional[User] =
         button=_login_button(),
     )
     text = (
-        f"Bonjour {user.fullname},\n\nUn administrateur a réinitialisé le mot de passe de votre compte "
+        f"Bonjour {user.display_name},\n\nUn administrateur a réinitialisé le mot de passe de votre compte "
         f"Mada Bien-être.\n\nEmail : {user.email}\nNouveau mot de passe : {new_password}\n\n"
         "Pour votre sécurité, changez ce mot de passe dès votre prochaine connexion.\n\nMada Bien-être"
     )
@@ -527,7 +528,7 @@ def notify_account_created_by_admin(
     user: User, password: str, admin: Optional[User] = None
 ) -> None:
     when = fmt_mg(datetime.utcnow())
-    admin_name = getattr(admin, "fullname", None) or "Un administrateur"
+    admin_name = user_display_name(admin) or "Un administrateur"
 
     rows = _account_rows(user)
     rows["Mot de passe"] = password
@@ -537,7 +538,7 @@ def notify_account_created_by_admin(
 
     body = _email_layout(
         "Votre compte a été créé",
-        f"<p>Bonjour {_e(user.fullname)},</p>"
+        f"<p>Bonjour {_e(user.display_name)},</p>"
         f"<p>Un administrateur a <strong>créé votre compte {_e(role_label(user.role))}</strong> sur Mada Bien-être. "
         "Voici toutes les informations de votre compte, avec vos identifiants de connexion :</p>",
         rows,
@@ -546,8 +547,8 @@ def notify_account_created_by_admin(
         button=_login_button(),
     )
     text = (
-        f"Bonjour {user.fullname},\n\nUn administrateur a créé votre compte {role_label(user.role)} "
-        f"sur Mada Bien-être.\n\nNom : {user.fullname}\nEmail : {user.email}\n"
+        f"Bonjour {user.display_name},\n\nUn administrateur a créé votre compte {role_label(user.role)} "
+        f"sur Mada Bien-être.\n\nNom : {user.display_name}\nEmail : {user.email}\n"
         f"Téléphone : {user.phone}\nType de compte : {role_label(user.role)}\n"
         f"Mot de passe : {password}\n\nConnectez-vous, ouvrez la page « Profil » et renseignez toutes vos "
         "informations. Changez votre mot de passe dès la première connexion.\n\nMada Bien-être"
@@ -561,7 +562,7 @@ def notify_account_created_by_admin(
 def notify_account_deleted(user: Any, admin: Optional[User] = None, permanent: bool = True) -> None:
     """Email de confirmation de suppression.
 
-    `user` peut être une simple copie (SimpleNamespace avec fullname, email, phone, role)
+    `user` peut être une simple copie (SimpleNamespace avec last_name, first_name, display_name, email, phone, role)
     prise AVANT la suppression : après une suppression définitive l'objet SQLAlchemy
     n'est plus utilisable. Pas de notification dans l'application (le compte n'existe plus).
     """
@@ -570,7 +571,7 @@ def notify_account_deleted(user: Any, admin: Optional[User] = None, permanent: b
         if not email:
             return
         when = fmt_mg(datetime.utcnow())
-        admin_name = getattr(admin, "fullname", None) or "Un administrateur"
+        admin_name = user_display_name(admin) or "Un administrateur"
 
         rows = _account_rows(user)
         rows["Supprimé le"] = when
@@ -579,7 +580,7 @@ def notify_account_deleted(user: Any, admin: Optional[User] = None, permanent: b
 
         body = _email_layout(
             "Votre compte a été supprimé",
-            f"<p>Bonjour {_e(user.fullname)},</p>"
+            f"<p>Bonjour {_e(user.display_name)},</p>"
             "<p>Nous vous informons que <strong>votre compte Mada Bien-être a été supprimé</strong> "
             "par un administrateur. Vous ne pouvez plus vous connecter avec ces identifiants.</p>",
             rows,
@@ -588,7 +589,7 @@ def notify_account_deleted(user: Any, admin: Optional[User] = None, permanent: b
             alert=True,
         )
         text = (
-            f"Bonjour {user.fullname},\n\nVotre compte Mada Bien-être ({role_label(user.role)}) a été supprimé "
+            f"Bonjour {user.display_name},\n\nVotre compte Mada Bien-être ({role_label(user.role)}) a été supprimé "
             f"le {when} par {admin_name}.\n\nPour toute question, contactez l'équipe Mada Bien-être.\n\nMada Bien-être"
         )
         _in_background(send_email, email, "Mada Bien-être - Votre compte a été supprimé", body, text)

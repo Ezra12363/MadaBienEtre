@@ -20,6 +20,7 @@ import {
   post,
 } from './api';
 import { toTimestamp } from '../utils/timeAgo';
+import { getDisplayName } from '../utils/userName';
 
 // ============================================================
 // HELPERS
@@ -164,10 +165,8 @@ const normalizeOffer = (
     {};
 
   const displayName =
-    offer?.user_name ??
-    user?.fullname ??
-    user?.full_name ??
-    user?.name ??
+    offer?.user_name ||
+    getDisplayName(user) ||
     null;
 
   const price =
@@ -224,10 +223,9 @@ const normalizeOffer = (
     user: {
       ...user,
 
-      fullname:
-        user?.fullname ??
-        user?.full_name ??
-        displayName ??
+      display_name:
+        getDisplayName(user) ||
+        displayName ||
         '',
     },
 

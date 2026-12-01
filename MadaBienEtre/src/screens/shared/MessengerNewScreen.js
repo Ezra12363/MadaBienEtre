@@ -18,6 +18,7 @@ import messengerService from '../../services/messengerService';
 import { notifyInfo, resolvePhotoUrl } from '../../utils/chatUi';
 import { isAdminUser, roleLabel } from '../../utils/messengerUtils';
 import { typography } from '../../theme';
+import { getDisplayName } from '../../utils/userName';
 
 const MAX_USER_GROUP_MEMBERS = 50; // ✏️ NOUVEAU : même limite que le backend (perm.MAX_USER_GROUP_MEMBERS)
 
@@ -60,7 +61,7 @@ const MessengerNewScreen = ({ navigation }) => {
   const openDirect = async (c) => {
     const res = await messengerService.openDirect(c.id);
     if (!res.success) return notifyInfo('Messagerie', res.error);
-    return navigation.replace('MessengerChat', { conversationId: res.data.id, title: c.fullname });
+    return navigation.replace('MessengerChat', { conversationId: res.data.id, title: getDisplayName(c) });
   };
 
   const createGroup = async () => {
@@ -176,9 +177,9 @@ const MessengerNewScreen = ({ navigation }) => {
                 style={[styles.row, { backgroundColor: palette.surface, borderColor: on ? palette.primary : palette.border }]}
                 onPress={() => (mode === 'direct' ? openDirect(c) : toggle(c.id))}
               >
-                <ChatAvatar uri={resolvePhotoUrl(c.profile_image)} name={c.fullname} size={44} palette={palette} />
+                <ChatAvatar uri={resolvePhotoUrl(c.profile_image)} name={getDisplayName(c)} size={44} palette={palette} />
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: typography.fontFamily.bold, color: palette.text, fontWeight: '700', fontSize: 15 }} numberOfLines={1}>{c.fullname}</Text>
+                  <Text style={{ fontFamily: typography.fontFamily.bold, color: palette.text, fontWeight: '700', fontSize: 15 }} numberOfLines={1}>{getDisplayName(c)}</Text>
                   <Text style={{ fontFamily: typography.fontFamily.regular, color: palette.textSecondary, fontSize: 12 }}>{roleLabel(c.role)}{c.is_online ? ' · En ligne' : ''}</Text>
                 </View>
                 {mode === 'group' && <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? palette.primary : palette.border} />}

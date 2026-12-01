@@ -14,6 +14,7 @@ from datetime import datetime
 from sqlalchemy import Enum as SAEnum, JSON as SAJSON
 
 from ..core.database import get_db
+from ..core.user_name import user_display_name
 from ..core.dependencies import get_current_user, get_current_user_ws, get_user_from_websocket
 from ..models.booking import Booking
 from ..models.user import User
@@ -223,7 +224,7 @@ def _notify_once(db: Session, booking, user, state: dict, eta=None, distance=Non
     if state.get("notified"):
         return
     state["notified"] = True
-    _notify_client_en_route(db, booking, getattr(user, "fullname", None), eta, distance)
+    _notify_client_en_route(db, booking, user_display_name(user), eta, distance)
 
 
 @router.get("/tracking/active")
@@ -258,8 +259,8 @@ async def tracking_active(
             "booking_id": b.id,
             "therapist_id": b.therapist_id,
             "client_id": b.client_id,
-            "therapist_name": getattr(therapist, "fullname", None),
-            "client_name": getattr(client, "fullname", None),
+            "therapist_name": user_display_name(therapist),
+            "client_name": user_display_name(client),
             "reconnecting": not st.get("active", False),
             "latitude": last.get("latitude"),
             "longitude": last.get("longitude"),
@@ -551,7 +552,7 @@ async def websocket_chat(
         presence_join(booking_id, user.id)
         joined = True
 
-        sender_name = getattr(user, "fullname", None) or "Utilisateur"
+        sender_name = user_display_name(user) or "Utilisateur"
 
         await websocket.send_json({"type": "chat_ready", "user_id": user.id,
                                    "booking_id": booking_id, "timestamp": utc_iso()})

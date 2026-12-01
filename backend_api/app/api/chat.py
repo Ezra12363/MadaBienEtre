@@ -43,6 +43,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from ..core.database import get_db
+from ..core.user_name import user_display_name, name_fields
 from ..core.dependencies import get_current_user
 from ..models.booking import Booking
 from ..models.chat_message import ChatMessage
@@ -197,7 +198,7 @@ def _serialize(msg: ChatMessage, me_id: Optional[int] = None) -> Dict[str, Any]:
         "id": msg.id,
         "booking_id": msg.booking_id,
         "sender_id": msg.sender_id,
-        "sender_name": getattr(sender, "fullname", None) or "",
+        "sender_name": user_display_name(sender) or "",
         "content": "" if deleted else (msg.content or ""),
         "message_type": msg.message_type or "text",
         "image_url": None if deleted else msg.image_url,
@@ -270,7 +271,7 @@ def _ws_payload(row: ChatMessage, sender: User) -> Dict[str, Any]:
         "client_id": row.client_id,
         "booking_id": row.booking_id,
         "user_id": sender.id,
-        "username": getattr(sender, "fullname", None) or "Utilisateur",
+        "username": user_display_name(sender) or "Utilisateur",
         "message": row.content or "",
         "message_type": row.message_type,
         "image_url": row.image_url,
@@ -499,7 +500,7 @@ def _booking_info(db: Session, booking: Booking) -> Dict[str, Any]:
         "duration": f"{int(duration)} min" if duration else None,
         "price": _fmt_price(price),
         "status": _STATUS_FR.get(status_raw, status_raw or None),
-        "client": getattr(client, "fullname", None),
+        "client": user_display_name(client),
         "notes": (notes or "").strip()[:200] or None,
     }
     return {k: str(v)[:200] for k, v in info.items() if v not in (None, "")}
@@ -823,7 +824,7 @@ def get_conversations(
             "booking_status": getattr(b, "status", None),
             "other_user": {
                 "id": getattr(other, "id", None),
-                "fullname": getattr(other, "fullname", None) or "Utilisateur",
+                **name_fields(other),
                 "profile_image": getattr(other, "profile_image", None),
                 "role": getattr(other, "role", None),
                 "is_online": bool(getattr(other, "is_online", False)),
@@ -866,7 +867,7 @@ def get_peer(
     role = getattr(other, "role", None)
     return {
         "id": other.id,
-        "fullname": other.fullname or "Utilisateur",
+        **name_fields(other),
         "profile_image": other.profile_image,
         "role": getattr(role, "value", role),
         "is_online": bool(other.is_online),

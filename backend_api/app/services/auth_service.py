@@ -5,6 +5,7 @@ import random
 import string
 from typing import Optional, Tuple, Dict, Any
 from ..models.user import User
+from ..core.user_name import compose_name
 from ..core.security import (
     hash_password, 
     verify_password, 
@@ -40,7 +41,8 @@ class AuthService:
         
         # Créer l'utilisateur
         new_user = User(
-            fullname=user_data["fullname"],
+            last_name=user_data["last_name"],
+            first_name=user_data["first_name"],
             email=user_data["email"],
             phone=user_data["phone"],
             password=hashed_password,
@@ -55,7 +57,7 @@ class AuthService:
         db.refresh(new_user)
         
         # Envoyer OTP
-        send_otp_email(user_data["email"], otp_code, user_data["fullname"])
+        send_otp_email(user_data["email"], otp_code, compose_name(user_data["last_name"], user_data["first_name"]))
         
         return new_user, None
     
@@ -141,7 +143,7 @@ class AuthService:
         user.otp_expires_at = datetime.utcnow() + timedelta(minutes=settings.OTP_EXPIRY_MINUTES)
         db.commit()
         
-        send_otp_email(email, otp_code, user.fullname, reset=True)
+        send_otp_email(email, otp_code, user.display_name, reset=True)
         
         return {"message": "OTP sent to your email"}, None
     

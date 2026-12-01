@@ -20,6 +20,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..core.database import get_db
+from ..core.user_name import compose_name
 from ..core.dependencies import get_current_admin, get_current_client, get_current_therapist
 from ..models.booking import Booking
 from ..models.massage import MassageType
@@ -184,10 +185,8 @@ async def client_stats(
     )
     next_booking = None
     if nxt:
-        th_name = (
-            db.query(User.fullname).filter(User.id == nxt.therapist_id).scalar()
-            if nxt.therapist_id else None
-        )
+        _th = db.query(User.last_name, User.first_name).filter(User.id == nxt.therapist_id).first() if nxt.therapist_id else None
+        th_name = compose_name(_th[0], _th[1]) if _th else None
         mt_name = (
             db.query(MassageType.name).filter(MassageType.id == nxt.massage_type_id).scalar()
             if nxt.massage_type_id else None
@@ -318,21 +317,22 @@ async def therapist_stats(
 
     # ----- activités récentes (réelles) -----
     activities: List[Tuple[datetime, dict]] = []
-    for b, name in (
-        db.query(Booking, User.fullname)
+    for b, _ln, _fn in (
+        db.query(Booking, User.last_name, User.first_name)
         .join(User, User.id == Booking.client_id)
         .filter(Booking.therapist_id == tid)
         .order_by(Booking.created_at.desc())
         .limit(4)
         .all()
     ):
+        name = compose_name(_ln, _fn)
         if b.created_at:
             activities.append((b.created_at, {
                 "id": f"booking-{b.id}", "type": "booking",
                 "message": f"Nouvelle réservation de {name}",
             }))
-    for p, name in (
-        db.query(Payment, User.fullname)
+    for p, _ln, _fn in (
+        db.query(Payment, User.last_name, User.first_name)
         .join(Booking, Booking.id == Payment.booking_id)
         .join(User, User.id == Payment.user_id)
         .filter(Booking.therapist_id == tid, Payment.status == "completed")
@@ -340,6 +340,7 @@ async def therapist_stats(
         .limit(4)
         .all()
     ):
+        name = compose_name(_ln, _fn)
         ts = when(p)
         if ts:
             amount = f"{round(_f(p.amount)):,}".replace(",", " ")
@@ -347,14 +348,15 @@ async def therapist_stats(
                 "id": f"payment-{p.id}", "type": "payment",
                 "message": f"Paiement reçu de {name} · {amount} Ar",
             }))
-    for r, name in (
-        db.query(Review, User.fullname)
+    for r, _ln, _fn in (
+        db.query(Review, User.last_name, User.first_name)
         .join(User, User.id == Review.reviewer_id)
         .filter(Review.therapist_id == tid, Review.is_hidden == False)  # noqa: E712
         .order_by(Review.created_at.desc())
         .limit(3)
         .all()
     ):
+        name = compose_name(_ln, _fn)
         if r.created_at:
             activities.append((r.created_at, {
                 "id": f"review-{r.id}", "type": "review",
@@ -527,10 +529,10 @@ async def admin_stats(
     pay_total = sum(_f(r[2]) for r in methods)
 
     top = (
-        db.query(User.id, User.fullname, func.count(Booking.id), func.sum(Booking.final_price))
+        db.query(User.id, User.last_name, User.first_name, func.count(Booking.id), func.sum(Booking.final_price))
         .join(Booking, Booking.therapist_id == User.id)
         .filter(Booking.status == "completed")
-        .group_by(User.id, User.fullname)
+        .group_by(User.id, User.last_name, User.first_name)
         .order_by(func.sum(Booking.final_price).desc())
         .limit(5)
         .all()
@@ -569,7 +571,7 @@ async def admin_stats(
         ],
         "payments_total": pay_total,
         "top_therapists": [
-            {"id": r[0], "name": r[1], "bookings": int(r[2]), "earnings": _f(r[3])} for r in top
+            {"id": r[0], "name": compose_name(r[1], r[2]), "bookings": int(r[3]), "earnings": _f(r[4])} for r in top
         ],
         "reviews": {
             "average_rating": round(avg_rating, 2),

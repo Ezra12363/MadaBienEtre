@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Pattern, Tuple
 from sqlalchemy.orm import Session
 
 from ...core.config import settings
+from ...core.user_name import user_display_name
 
 logger = logging.getLogger(__name__)
 
@@ -658,7 +659,7 @@ async def get_chatbot_response(
             user = db.query(User).filter(User.id == user_id).first()
             if user:
                 context = {
-                    "fullname": getattr(user, "fullname", None),
+                    "user_name": user_display_name(user),
                     "role": getattr(user, "role", None),
                 }
         except Exception:  # noqa: BLE001

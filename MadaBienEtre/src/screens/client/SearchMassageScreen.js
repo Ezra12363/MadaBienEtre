@@ -55,6 +55,7 @@ import {
 
 import { toastAdapters } from "../../utils/toast";
 
+import { getDisplayName } from '../../utils/userName';
 const { width: _width, height } = Dimensions.get("window");
 
 /* ============================================================
@@ -1207,12 +1208,8 @@ const SearchMassageScreen = ({ navigation, route }) => {
 
       const normalized = rows.map((raw,index) => {
         const user=raw?.user || raw?.profile || raw?.account || {};
-        const firstName=first(raw?.first_name,raw?.firstname,user?.first_name,user?.firstname);
-        const lastName=first(raw?.last_name,raw?.lastname,user?.last_name,user?.lastname);
-        // ✅ CORRECTIF : l'API renvoie "fullname" (un seul mot, sans
-        // underscore) — ce champ n'était jamais testé, donc toutes les
-        // cartes retombaient sur "Thérapeute" par défaut.
-        const name=first(raw?.name,raw?.fullname,raw?.full_name,raw?.fullName,raw?.display_name,raw?.displayName,user?.name,user?.fullname,user?.full_name,[firstName,lastName].filter(Boolean).join(" "),"Thérapeute");
+        // Nom affiché = last_name + first_name (fourni par l'API)
+        const name=first(getDisplayName(raw),getDisplayName(user),"Thérapeute");
         const specialtyList = specialties(raw);
         const categoryList = categoriesOf(raw, specialtyList);
         // Distance fournie par l'API : simple valeur de SECOURS, utilisée

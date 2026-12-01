@@ -22,6 +22,7 @@ from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from ..models.booking import Booking
+from ..core.user_name import user_display_name, name_fields
 from ..models.chat_message import ChatMessage
 from ..models.messenger import (
     MessengerBlock,
@@ -110,10 +111,11 @@ def active_member_ids(conv: MessengerConversation) -> List[int]:
 # ---------------------------------------------------------------------------
 def user_brief(user: Optional[User]) -> Dict[str, Any]:
     if user is None:
-        return {"id": None, "fullname": "Utilisateur supprimé", "profile_image": None, "role": None}
+        return {"id": None, "last_name": "Utilisateur supprimé", "first_name": "", "display_name": "Utilisateur supprimé",
+                "profile_image": None, "role": None}
     return {
         "id": user.id,
-        "fullname": user.fullname or "Utilisateur",
+        **name_fields(user),
         "profile_image": user.profile_image,
         "role": perm.role_of(user),
     }
@@ -176,7 +178,7 @@ def serialize_message(msg: MessengerMessage, reply_map: Optional[Dict[int, Messe
             reply = {
                 "id": target.id,
                 "sender_id": target.sender_id,
-                "sender_name": getattr(target.sender, "fullname", None) or "Utilisateur",
+                "sender_name": user_display_name(target.sender) or "Utilisateur",
                 "message_type": target.message_type,
                 "preview": preview_of(target),
                 "deleted": target.deleted_at is not None,
@@ -412,7 +414,7 @@ def list_conversations(db: Session, me: User, archived: bool = False) -> List[Di
         peer = peers.get(conv.id)
         can_post, why = _post_state(conv, me, peer, blocked)
         if conv.type in perm.PAIR_TYPES:
-            title = peer.fullname if peer else "Utilisateur"
+            title = peer.display_name if peer else "Utilisateur"
             photo = peer.profile_image if peer else None
         else:
             title = conv.title or "Groupe"
@@ -440,7 +442,7 @@ def list_conversations(db: Session, me: User, archived: bool = False) -> List[Di
                     "id": last.id,
                     "preview": preview_of(last),
                     "sender_id": last.sender_id,
-                    "sender_name": getattr(last.sender, "fullname", None),
+                    "sender_name": user_display_name(last.sender),
                     "message_type": last.message_type,
                     "deleted": last.deleted_at is not None,
                     "created_at": _iso(last.created_at),
@@ -463,7 +465,7 @@ def conversation_detail(db: Session, me: User, conv: MessengerConversation, memb
     seen = last_seen_map(db, [m.user_id for m in members][:200])
 
     if conv.type in perm.PAIR_TYPES:
-        title = peer.fullname if peer else "Utilisateur"
+        title = peer.display_name if peer else "Utilisateur"
         photo = peer.profile_image if peer else None
     else:
         title = conv.title or "Groupe"
@@ -702,7 +704,7 @@ def _push_offline(db: Session, conv: MessengerConversation, msg: MessengerMessag
     sourdine / partis et l'expéditeur sont exclus. Jamais bloquant, jamais d'exception."""
     try:
         from .push_notifications import push_service
-        sender_name = getattr(msg.sender, "fullname", None) or "Mada Bien-être"
+        sender_name = user_display_name(msg.sender) or "Mada Bien-être"
         if conv.type in perm.PAIR_TYPES:
             title, prefix = sender_name, ""
         else:
@@ -1083,7 +1085,7 @@ async def send_typing(db: Session, user: User, conv_id: int, is_typing: bool) ->
     await hub.send_to_users(
         active_member_ids(conv),
         {"type": "typing", "conversation_id": conv.id, "user_id": user.id,
-         "name": user.fullname, "is_typing": bool(is_typing)},
+         "name": user.display_name, "is_typing": bool(is_typing)},
         exclude_user_id=user.id,
     )
 
@@ -1198,7 +1200,7 @@ async def forward_message(
     src, src_conv, _ = _get_message_for_member(db, user, message_id)
     if src.deleted_at is not None or src.message_type not in _FORWARDABLE:
         raise HTTPException(422, "Ce message ne peut pas être transféré.")
-    sender_name = getattr(src.sender, "fullname", None) or "Utilisateur"
+    sender_name = user_display_name(src.sender) or "Utilisateur"
     done, failed = [], []
 
     for target_id in list(dict.fromkeys(target_ids))[:10]:
@@ -1376,8 +1378,8 @@ def list_contacts(db: Session, me: User, q: Optional[str], limit: int = 40) -> L
             Booking.therapist_id == me.id, Booking.status.in_(perm.BOOKING_OK_STATUSES)).distinct().all()]
         base = base.filter(or_(User.id.in_(c_ids or [0]), User.role == "ADMIN"))
     if q and q.strip():
-        base = base.filter(User.fullname.ilike(_like(q.strip()), escape="\\"))
-    users = base.order_by(User.fullname.asc()).limit(limit).all()
+        base = base.filter(User.name_search(_like(q.strip())))
+    users = base.order_by(User.last_name.asc(), User.first_name.asc()).limit(limit).all()
 
     seen = last_seen_map(db, [u.id for u in users])
     keys = {perm.direct_key(me.id, u.id): u.id for u in users}
@@ -1430,7 +1432,7 @@ def search(db: Session, me: User, q: str, conversation_id: Optional[int] = None,
             continue
         if conv.type in perm.PAIR_TYPES:
             peer = perm.peer_of(db, conv, me.id)
-            titles[conv_id] = peer.fullname if peer else "Conversation"
+            titles[conv_id] = peer.display_name if peer else "Conversation"
         else:
             titles[conv_id] = conv.title or "Groupe"
 
