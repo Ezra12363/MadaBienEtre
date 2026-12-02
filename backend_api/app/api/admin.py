@@ -723,7 +723,10 @@ async def download_therapist_certificate(
         media_type="application/pdf",
         filename=f"{certificate.certificate_number}.pdf",
         headers={
-            "Content-Disposition": f"attachment; filename=\"{certificate.certificate_number}.pdf\""
+            "Content-Disposition": f"attachment; filename=\"{certificate.certificate_number}.pdf\"",
+            "Cache-Control": "private, no-store, max-age=0",
+            "Pragma": "no-cache",
+            "Vary": "Authorization",
         }
     )
 # ============================================================

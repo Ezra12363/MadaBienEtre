@@ -59,7 +59,10 @@ const loadNativeModules = () => {
 export async function downloadAuthenticatedPdf(path, filename = 'certificat.pdf', options = {}) {
   if (!path) return { success: false, error: 'Lien de téléchargement introuvable.' };
 
-  const url = toFullUrl(path);
+  // Anti-cache : même URL pour tous les comptes (/therapists/me/certificate/download),
+  // donc on ajoute un paramètre unique pour ne JAMAIS recevoir le PDF d'un autre compte.
+  const baseUrl = toFullUrl(path);
+  const url = `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}_t=${Date.now()}`;
   const name = safeName(filename, 'certificat.pdf');
 
   let token = null;
@@ -71,12 +74,17 @@ export async function downloadAuthenticatedPdf(path, filename = 'certificat.pdf'
   if (!token) {
     return { success: false, error: 'Vous devez être connecté pour télécharger ce certificat.' };
   }
-  const headers = { Authorization: `Bearer ${token}`, Accept: 'application/pdf' };
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/pdf',
+    'Cache-Control': 'no-cache',
+    Pragma: 'no-cache',
+  };
 
   try {
     // ------------------------------ WEB ------------------------------
     if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof document !== 'undefined') {
-      const response = await fetch(url, { headers });
+      const response = await fetch(url, { headers, cache: 'no-store' });
       if (!response.ok) return { success: false, error: httpMessage(response.status) };
 
       const blob = await response.blob();

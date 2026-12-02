@@ -531,19 +531,25 @@ def generate_certificate_for_therapist(
 # FICHIER PDF INTROUVABLE => RÉGÉNÉRATION AUTOMATIQUE
 # ============================================================
 
-def ensure_certificate_pdf(certificate: TherapistCertificate, db: Session) -> Optional[str]:
+def ensure_certificate_pdf(certificate: TherapistCertificate, db: Session, refresh: bool = True) -> Optional[str]:
     """
-    Retourne le chemin absolu du PDF du certificat. Si le fichier a disparu du
-    disque (hébergement à disque éphémère, déploiement, nettoyage...), il est
-    régénéré à l'identique : même numéro, même date, même validateur.
+    Retourne le chemin absolu du PDF du certificat.
+
+    refresh=True (défaut) : le PDF est REDESSINÉ à chaque appel à partir des
+    données ACTUELLES du profil (nom, e-mail, téléphone, adresse, spécialités),
+    avec le même numéro, la même date de validation et le même validateur.
+    Ainsi le certificat téléchargé correspond toujours à la page profil, même
+    si le thérapeute a modifié ses informations après la validation, ou si le
+    fichier a disparu du disque (hébergement éphémère).
+    Si le redessin échoue, on retombe sur le fichier existant.
     """
-    path = resolve_certificate_path(certificate.certificate_path)
-    if path:
-        return path
+    existing_path = resolve_certificate_path(certificate.certificate_path)
+    if existing_path and not refresh:
+        return existing_path
 
     therapist = certificate.therapist
     if therapist is None:
-        return None
+        return existing_path
 
     specialty_str = None
     try:
@@ -574,7 +580,7 @@ def ensure_certificate_pdf(certificate: TherapistCertificate, db: Session) -> Op
         )
     except Exception:  # noqa: BLE001
         logger.exception("Régénération du certificat %s impossible", certificate.certificate_number)
-        return None
+        return existing_path
     return str(full_path)
 
 
