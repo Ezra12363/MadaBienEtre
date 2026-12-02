@@ -4,7 +4,7 @@ Reçus PDF de Mada Bien-Être : paiement client, retrait thérapeute, commission
 
 Mise en page : A5, fond crème, bandeau vert, filets fins, QR code de
 vérification + code-barres Code128 en bas. Une seule graisse de police
-(Helvetica normale) : la hiérarchie vient de la taille et de la couleur,
+(Times normal, aligné sur la police de l'app : Times New Roman / Tinos) : la hiérarchie vient de la taille et de la couleur,
 jamais du gras.
 
 Dépendances : reportlab (obligatoire), qrcode + pillow (QR en PNG pour l'app).
@@ -39,7 +39,7 @@ OK_BG = HexColor("#E3F1E8")
 WARN_BG = HexColor("#FBEFD5")
 WARN = HexColor("#9A6A12")
 
-FONT = "Helvetica"  # une seule graisse : pas de gras
+FONT = "Times-Roman"  # = Times New Roman de l'app (web/iOS) et Tinos (Android) ; une seule graisse : pas de gras
 PAGE_W, PAGE_H = 148 * mm, 210 * mm  # A5
 
 LOGO_PATH = os.path.join(

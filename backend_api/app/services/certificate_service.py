@@ -26,6 +26,12 @@ from .mg_time import to_mg
 
 logger = logging.getLogger(__name__)
 
+# Police du certificat = police de l'app (Times New Roman sur web/iOS, Tinos sur Android).
+# Times-Roman / Times-Italic sont des polices PDF standard (métriques identiques à
+# Times New Roman) : aucun fichier de police à embarquer.
+FONT = "Times-Roman"
+FONT_ITALIC = "Times-Italic"
+
 # ============================================================
 # CHEMIN DU PROJET
 # ============================================================
@@ -98,7 +104,7 @@ C_QR = "#0D2B7E"
 
 
 def _t(value: Any) -> str:
-    """Texte compatible police Helvetica (WinAnsi) : un caractère non géré
+    """Texte compatible police Times (WinAnsi) : un caractère non géré
     devient « ? » au lieu de faire échouer toute la génération."""
     return str(value if value is not None else "").encode("cp1252", "replace").decode("cp1252")
 
@@ -256,19 +262,19 @@ def _draw_certificate_pdf(
         _draw_image_contain(pdf, logo, cx - 29.16, cy - 29.16, 58.32, 58.32)
 
     # Nom de la plateforme + slogan
-    _text(pdf, 124, PAGE_H - 66, _t(cfg["platform_name"]), "Helvetica", 13, white)
+    _text(pdf, 124, PAGE_H - 66, _t(cfg["platform_name"]), FONT, 13, white)
     ty = PAGE_H - 80
-    for line in _wrap(_t(cfg["platform_tagline"]), "Helvetica", 8, 130)[:3]:
-        _text(pdf, 124, ty, line, "Helvetica", 8, light_txt)
+    for line in _wrap(_t(cfg["platform_tagline"]), FONT, 8, 130)[:3]:
+        _text(pdf, 124, ty, line, FONT, 8, light_txt)
         ty -= 10.5
 
     # --------------------------------------------------------
     # TITRE (34 pt) + filet doré + texte d'introduction
     # --------------------------------------------------------
     y = 423.2756
-    title_lines = _wrap(_t(cfg["title"]), "Helvetica", 34, 218)[:4]
+    title_lines = _wrap(_t(cfg["title"]), FONT, 34, 218)[:4]
     for line in title_lines:
-        _text(pdf, 36, y, line, "Helvetica", 34, white)
+        _text(pdf, 36, y, line, FONT, 34, white)
         y += -38
     y += 38                      # retour sur la dernière ligne du titre
     bar_y = y - 16
@@ -279,14 +285,14 @@ def _draw_certificate_pdf(
     # Intro : taille réduite si le texte est long (pour ne pas toucher le QR code)
     intro = _t(cfg["intro_text"])
     for size in (9, 8.5, 8, 7.5, 7, 6.5):
-        lines = _wrap(intro, "Helvetica", size, 218)
+        lines = _wrap(intro, FONT, size, 218)
         lead = size * 1.3889       # 9 pt -> interligne 12.5 (modèle)
         last_y = bar_y - 22 - lead * (len(lines) - 1)
         if last_y >= 252:
             break
     iy = bar_y - 22
     for line in lines:
-        _text(pdf, 36, iy, line, "Helvetica", size, light_txt)
+        _text(pdf, 36, iy, line, FONT, size, light_txt)
         iy -= lead
 
     # --------------------------------------------------------
@@ -295,7 +301,7 @@ def _draw_certificate_pdf(
     pdf.setFillColor(white)
     pdf.roundRect(77, 100, 136, 140, 10, stroke=0, fill=1)
     _draw_qr(pdf, _verify_url(certificate_number), 93, 124, 104, C_QR)
-    _text_centered(pdf, 145, 112, "SCANNEZ POUR VÉRIFIER", "Helvetica", 6.5, muted, 0.4)
+    _text_centered(pdf, 145, 112, "SCANNEZ POUR VÉRIFIER", FONT, 6.5, muted, 0.4)
 
     # --------------------------------------------------------
     # CARTE CODE-BARRES (77..213 x 30..90)
@@ -316,15 +322,15 @@ def _draw_certificate_pdf(
         pdf.restoreState()
     except Exception:  # noqa: BLE001
         logger.warning("Code-barres du certificat impossible pour %s", certificate_number)
-    _text_centered(pdf, 145, 40, certificate_number, "Helvetica", 7, muted)
+    _text_centered(pdf, 145, 40, certificate_number, FONT, 7, muted)
 
     # --------------------------------------------------------
     # EN-TÊTE DE DROITE
     # --------------------------------------------------------
-    _text(pdf, RIGHT_X, PAGE_H - 46, "CERTIFICAT", "Helvetica", 17, green, 3)
-    _text(pdf, RIGHT_X, PAGE_H - 72, f"N° {certificate_number}", "Helvetica", 10.5, dark)
+    _text(pdf, RIGHT_X, PAGE_H - 46, "CERTIFICAT", FONT, 17, green, 3)
+    _text(pdf, RIGHT_X, PAGE_H - 72, f"N° {certificate_number}", FONT, 10.5, dark)
     issued_mg = to_mg(issued_at) or issued_at
-    _text(pdf, RIGHT_X, PAGE_H - 90, f"Validé le {issued_mg.strftime('%d/%m/%Y')}", "Helvetica", 10.5, muted)
+    _text(pdf, RIGHT_X, PAGE_H - 90, f"Validé le {issued_mg.strftime('%d/%m/%Y')}", FONT, 10.5, muted)
 
     top_line = PAGE_H - 112
     pdf.setStrokeColor(dark)
@@ -351,7 +357,7 @@ def _draw_certificate_pdf(
     chosen = None
     for font_size in (12, 11, 10.5, 10, 9.5, 9, 8.5, 8):
         lead = font_size * 14.5 / 12
-        wrapped = [_wrap(v, "Helvetica", font_size, VALUE_W) for _, v, _ in rows]
+        wrapped = [_wrap(v, FONT, font_size, VALUE_W) for _, v, _ in rows]
         yy = top_line
         for lines in wrapped:
             yy -= 20 + lead * (len(lines) - 1) + 10
@@ -364,9 +370,9 @@ def _draw_certificate_pdf(
     last_sep = top_line
     for i, ((label, _value, vcolor), lines) in enumerate(zip(rows, wrapped)):
         base = y - 20
-        _text(pdf, RIGHT_X, base, label, "Helvetica", 7.5, muted, 0.8)
+        _text(pdf, RIGHT_X, base, label, FONT, 7.5, muted, 0.8)
         for k, line in enumerate(lines):
-            _text(pdf, VALUE_X, base - k * lead, line, "Helvetica", font_size, vcolor)
+            _text(pdf, VALUE_X, base - k * lead, line, FONT, font_size, vcolor)
         sep = base - lead * (len(lines) - 1) - 10
         is_last = i == len(rows) - 1
         pdf.setStrokeColor(dark if is_last else row_line)
@@ -379,13 +385,13 @@ def _draw_certificate_pdf(
     # BADGE « THÉRAPEUTE VÉRIFIÉ »
     # --------------------------------------------------------
     badge_text = _t(cfg["badge_text"])
-    badge_w = max(170, _spaced_width(badge_text, "Helvetica", 9, 1) + 56)
+    badge_w = max(170, _spaced_width(badge_text, FONT, 9, 1) + 56)
     badge_top = last_sep - 21
     pdf.setFillColor(HexColor(C_BADGE_BG))
     pdf.setStrokeColor(cream)
     pdf.setLineWidth(2)
     pdf.roundRect(RIGHT_X, badge_top - 20, badge_w, 20, 10, stroke=1, fill=1)
-    _text_centered(pdf, RIGHT_X + badge_w / 2, badge_top - 13.2, badge_text, "Helvetica", 9, green, 1)
+    _text_centered(pdf, RIGHT_X + badge_w / 2, badge_top - 13.2, badge_text, FONT, 9, green, 1)
 
     # --------------------------------------------------------
     # SIGNATURES
@@ -401,10 +407,10 @@ def _draw_certificate_pdf(
     if signature:
         _draw_image_contain(pdf, signature, 642.5, sig_y + 2, 125, 58, valign="bottom")
 
-    _text_centered(pdf, 425, 76, _t(f"( {holder_name} )"), "Helvetica-Oblique", 9, muted)
-    _text_centered(pdf, 705, 76, _t(f"( {admin_name} )"), "Helvetica-Oblique", 9, muted)
-    _text_centered(pdf, 425, 62, _t(cfg["therapist_signature_label"]), "Helvetica", 8, gold, 1)
-    _text_centered(pdf, 705, 62, _t(cfg["admin_signature_label"]), "Helvetica", 8, gold, 1)
+    _text_centered(pdf, 425, 76, _t(f"( {holder_name} )"), FONT_ITALIC, 9, muted)
+    _text_centered(pdf, 705, 76, _t(f"( {admin_name} )"), FONT_ITALIC, 9, muted)
+    _text_centered(pdf, 425, 62, _t(cfg["therapist_signature_label"]), FONT, 8, gold, 1)
+    _text_centered(pdf, 705, 62, _t(cfg["admin_signature_label"]), FONT, 8, gold, 1)
 
     # --------------------------------------------------------
     # MENTION LÉGALE (pied de page)
@@ -412,9 +418,9 @@ def _draw_certificate_pdf(
     ly = 40
     legal_lines: List[str] = []
     for paragraph in _t(cfg["legal_text"]).split("\n"):
-        legal_lines.extend(_wrap(paragraph, "Helvetica", 7, RIGHT_END - RIGHT_X))
+        legal_lines.extend(_wrap(paragraph, FONT, 7, RIGHT_END - RIGHT_X))
     for line in legal_lines[:4]:
-        _text(pdf, RIGHT_X, ly, line, "Helvetica", 7, muted)
+        _text(pdf, RIGHT_X, ly, line, FONT, 7, muted)
         ly -= 9
 
     pdf.showPage()
