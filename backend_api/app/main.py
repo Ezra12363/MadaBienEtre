@@ -47,6 +47,7 @@ from .api import (
     messenger_ws,
     cards,  # ✅ cartes bancaires enregistrées (Stripe)
     security,  # ✅ Admin : menu « Sécurité » (incidents, serveur, IP bloquées)
+    fraud,  # ✅ Admin : menu « Fraude » (dossiers, preuves, décision de l'admin)
 )
 
 from .api.availability import router as availability_router
@@ -167,12 +168,25 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.exception("Surveillance de la machine non démarrée")
 
+    # Anti-fraude : balayage périodique des comportements suspects (dossiers + notifications admin)
+    fraud_scan_task = None
+    try:
+        import asyncio as _asyncio_fraud
+
+        from .services.fraud_service import fraud_scan_loop
+
+        fraud_scan_task = _asyncio_fraud.create_task(fraud_scan_loop())
+    except Exception:
+        logger.exception("Balayage anti-fraude non démarré")
+
     yield
 
     if scheduler_task is not None:
         scheduler_task.cancel()
     if host_monitor_task is not None:
         host_monitor_task.cancel()
+    if fraud_scan_task is not None:
+        fraud_scan_task.cancel()
 
     logger.info(
         "Shutting down %s",
@@ -479,6 +493,7 @@ app.include_router(analytics.router)
 app.include_router(stats.router)
 app.include_router(admin.router)
 app.include_router(security.router)  # /admin/security/... (menu admin « Sécurité »)
+app.include_router(fraud.router)  # /admin/fraud/... (menu admin « Fraude »)
 
 
 # ============================================================

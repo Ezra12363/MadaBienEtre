@@ -1036,6 +1036,14 @@ async def create_booking(
             new_booking.id,
         )
 
+    # Anti-fraude : analyse en arrière-plan (ne bloque jamais la requête)
+    try:
+        from ..services.fraud_service import schedule_check as _fraud_check
+
+        _fraud_check(booking_id=new_booking.id, trigger="booking_created")
+    except Exception:  # noqa: BLE001
+        pass
+
     return booking_response_dict(
         new_booking
     )
@@ -2538,6 +2546,14 @@ async def cancel_booking(
             "Cancel notification failed"
         )
 
+    # Anti-fraude : analyse en arrière-plan (ne bloque jamais la requête)
+    try:
+        from ..services.fraud_service import schedule_check as _fraud_check
+
+        _fraud_check(booking_id=booking.id, trigger="booking_cancelled")
+    except Exception:  # noqa: BLE001
+        pass
+
     return {
 
         "message":
@@ -2632,6 +2648,14 @@ async def start_booking(
         logger.exception(
             "Start notification failed"
         )
+
+    # Anti-fraude : analyse en arrière-plan (ne bloque jamais la requête)
+    try:
+        from ..services.fraud_service import schedule_check as _fraud_check
+
+        _fraud_check(booking_id=booking.id, trigger="booking_started")
+    except Exception:  # noqa: BLE001
+        pass
 
     return {
 
@@ -2782,6 +2806,14 @@ async def complete_booking(
         logger.exception(
             "Rating update failed"
         )
+
+    # Anti-fraude : analyse en arrière-plan (ne bloque jamais la requête)
+    try:
+        from ..services.fraud_service import schedule_check as _fraud_check
+
+        _fraud_check(booking_id=booking.id, trigger="booking_completed")
+    except Exception:  # noqa: BLE001
+        pass
 
     return {
 

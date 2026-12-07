@@ -322,6 +322,8 @@ const DETAIL_TAB = {
   UserDetail: 'Utilisateurs',
   TherapistDetail: 'Gestion',
   ApprovalDetail: 'Gestion',
+  FraudCaseDetail: 'Gestion',
+  FraudCases: 'Gestion',
 };
 
 const knowsRoute = (nav, routeName) => {

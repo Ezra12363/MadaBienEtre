@@ -59,6 +59,11 @@ const INFO = '#2584D8';
 const getNotificationVisual = (type) => {
   const t = String(type || '').toLowerCase();
 
+  // Fraude : testé EN PREMIER (sinon « alert » / « payment » l'attraperaient)
+  if (t.includes('fraud')) {
+    return { icon: 'warning-outline', color: '#8E24AA' };
+  }
+
   if (t.includes('sos') || t.includes('alert') || t.includes('emergency')) {
     return { icon: 'alert-circle-outline', color: DANGER };
   }
@@ -106,6 +111,8 @@ const CATEGORY_LABELS = {
 // Écran admin à ouvrir selon le type de notification (routes de AdminNavigator)
 const getTargetScreen = (type) => {
   const t = String(type || '').toLowerCase();
+
+  if (t.includes('fraud')) return 'FraudCases';
 
   if (t.includes('security')) return 'Security';
   if (t.includes('sos') || t.includes('alert') || t.includes('emergency')) return 'SOSAlerts';

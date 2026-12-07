@@ -362,6 +362,13 @@ def create_review(
 
     update_therapist_rating(booking.therapist_id, db)
 
+    try:
+        from ..services.fraud_service import schedule_check
+
+        schedule_check(user_ids=[booking.therapist_id, current_user.id], trigger="review_created")
+    except Exception:  # noqa: BLE001
+        pass
+
     author = "Un client anonyme" if review.is_anonymous else current_user.display_name
     _notify(
         booking.therapist_id,

@@ -277,6 +277,13 @@ def mark_payment_failed(db: Session, payment: Payment, status: str = "failed", r
             pn.payment_failed(payment, user_display_name(client) or "Le client", reason)
         except Exception:  # noqa: BLE001
             logger.exception("Alerte d'échec non envoyée")
+        # Anti-fraude : séries d'échecs / test de cartes (analyse en arrière-plan)
+        try:
+            from .fraud_service import schedule_check
+
+            schedule_check(booking_id=payment.booking_id, user_ids=[payment.user_id], trigger="payment_failed")
+        except Exception:  # noqa: BLE001
+            pass
     return payment
 
 
@@ -445,6 +452,12 @@ def request_withdrawal(db: Session, therapist: User, data: Dict[str, Any]) -> Wi
     db.refresh(withdrawal)
 
     pn.withdrawal_requested(withdrawal, therapist.display_name)
+    try:
+        from .fraud_service import schedule_check
+
+        schedule_check(user_ids=[therapist.id], trigger="withdrawal_requested")
+    except Exception:  # noqa: BLE001
+        pass
     return withdrawal
 
 

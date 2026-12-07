@@ -859,6 +859,12 @@ async def request_refund(
     db.commit()
     db.refresh(payment)
     pn.refund_requested(payment, current_user.display_name or "Le client", reason)
+    try:
+        from ..services.fraud_service import schedule_check
+
+        schedule_check(booking_id=payment.booking_id, user_ids=[current_user.id], trigger="refund_requested")
+    except Exception:  # noqa: BLE001
+        pass
     return _serialize(payment)
 
 

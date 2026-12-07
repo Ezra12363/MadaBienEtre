@@ -57,6 +57,14 @@ export const resolveAdminAccountTarget = (notification) => {
     }
   }
 
+  // Dossier de fraude (notification admin « Fraude suspectée »)
+  if (type === 'fraud_case' || data.kind === 'fraud_case' || screen === 'FraudCaseDetail') {
+    const caseId = pickId(params.caseId, data.case_id);
+    if (caseId !== null) {
+      return { route: 'FraudCaseDetail', params: { caseId, fromNotification: true } };
+    }
+  }
+
   const isUserFile = screen === 'UserDetail' || type === 'new_user' || type === 'new_client';
   if (isUserFile) {
     const userId = pickId(params.userId, data.user_id);

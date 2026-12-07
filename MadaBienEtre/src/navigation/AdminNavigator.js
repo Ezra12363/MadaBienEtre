@@ -64,6 +64,8 @@ import ReviewsScreen from '../screens/admin/ReviewsScreen';
 import SOSAlertsScreen from '../screens/admin/SOSAlertsScreen';
 import SOSAlertDetailScreen from '../screens/admin/SOSAlertDetailScreen';
 import SecurityScreen from '../screens/admin/SecurityScreen';
+import FraudCasesScreen from '../screens/admin/FraudCasesScreen';
+import FraudCaseDetailScreen from '../screens/admin/FraudCaseDetailScreen';
 import AnalyticsScreen from '../screens/admin/AnalyticsScreen';
 import AIInsightsScreen from '../screens/admin/AIInsightsScreen';
 import SettingsScreen from '../screens/admin/SettingsScreen';
@@ -179,6 +181,16 @@ const DashboardStack = () => {
       <Stack.Screen
         name="Security"
         component={SecurityScreen}
+      />
+
+      <Stack.Screen
+        name="FraudCases"
+        component={FraudCasesScreen}
+      />
+
+      <Stack.Screen
+        name="FraudCaseDetail"
+        component={FraudCaseDetailScreen}
       />
 
       <Stack.Screen
@@ -360,6 +372,16 @@ const ManagementStack = () => {
       />
 
       <Stack.Screen
+        name="FraudCases"
+        component={FraudCasesScreen}
+      />
+
+      <Stack.Screen
+        name="FraudCaseDetail"
+        component={FraudCaseDetailScreen}
+      />
+
+      <Stack.Screen
         name="MassageTypes"
         component={MassageTypesScreen}
       />
@@ -500,6 +522,13 @@ const ManagementScreen = ({
       icon: 'shield-checkmark-outline',
       label: 'Sécurité',
       color: '#C0392B',
+    },
+
+    {
+      id: 'FraudCases',
+      icon: 'warning-outline',
+      label: 'Fraude',
+      color: '#8E24AA',
     },
   ];
 

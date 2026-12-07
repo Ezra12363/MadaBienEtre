@@ -14,8 +14,10 @@ commission_payment_id. Le backend exécute la VRAIE action métier (aucune confi
   refund_requested      REMBOURSE (Stripe + wallet)      refuse la demande (client prévenu)
   payment_duplicate     REMBOURSE le doublon             —
   payment_anomaly       valide quand même le paiement    rejette (et rembourse chez Stripe)
+  fraud_case            CONFIRME la fraude (dossier)     classe « faux positif » (dossier)
 
-« Vérifier » interroge le fournisseur (paiements) ou renvoie l'état actuel (retraits, commissions).
+« Vérifier » interroge le fournisseur (paiements), renvoie l'état actuel (retraits, commissions) ou
+relance l'analyse anti-fraude du dossier.
 « Marquer comme traité » ne change rien au métier : la notification est simplement archivée comme traitée.
 """
 import logging
@@ -30,6 +32,8 @@ from ..models.notification import Notification
 from ..models.payment import Payment
 from ..models.therapist import Withdrawal
 from ..models.user import User
+from ..models.fraud import FraudCase
+from . import fraud_service as fs
 from . import payment_gateway as gateway
 from . import payment_notifications as pn
 from . import wallet_service as ws
@@ -205,6 +209,50 @@ def _reject(db: Session, data: Dict[str, Any], reason: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# DOSSIERS DE FRAUDE (kind = fraud_case)
+# L'application ne sanctionne JAMAIS toute seule : l'admin confirme ou classe le dossier.
+# ---------------------------------------------------------------------------
+def _fraud_case(db: Session, data: Dict[str, Any]) -> FraudCase:
+    cid = data.get("case_id")
+    row = db.query(FraudCase).filter(FraudCase.id == cid).first() if cid else None
+    if not row:
+        raise AdminActionError("Dossier de fraude introuvable.")
+    return row
+
+
+def _fraud_action(db: Session, admin: User, data: Dict[str, Any], action: str, reason: str):
+    """Retourne (message, mark_handled)."""
+    case = _fraud_case(db, data)
+
+    if action == "verify":
+        ev = fs.recheck_case(db, case, admin)
+        return (
+            f"Dossier #{case.id} réanalysé : risque {fs.LEVEL_LABELS[ev['risk_level']].lower()} "
+            f"({round(ev['risk_score'] * 100)} %), {len(ev['signals'])} signal(aux). "
+            f"Statut : {case.status}.",
+            False,
+        )
+
+    if case.status in ("confirmed", "dismissed"):
+        raise AdminActionError("Ce dossier est déjà tranché.")
+
+    if action == "approve":
+        fs.set_status(db, case, "confirmed", admin, reason or "Fraude confirmée depuis la notification")
+        return (
+            f"Fraude confirmée (dossier #{case.id}). Ouvrez le dossier pour suspendre le compte si nécessaire.",
+            True,
+        )
+    if action == "reject":
+        fs.set_status(db, case, "dismissed", admin, reason or "Faux positif")
+        return f"Dossier #{case.id} classé : faux positif.", True
+
+    # handled : l'enquête est prise en charge
+    if case.status == "new":
+        fs.set_status(db, case, "investigating", admin, "Pris en charge depuis la notification")
+    return "Notification marquée comme traitée (dossier en cours d'examen).", True
+
+
+# ---------------------------------------------------------------------------
 # POINT D'ENTRÉE
 # ---------------------------------------------------------------------------
 def run(db: Session, admin: User, notification: Notification, action: str, reason: str = "") -> Dict[str, Any]:
@@ -220,7 +268,9 @@ def run(db: Session, admin: User, notification: Notification, action: str, reaso
     message = ""
     mark_handled = False
     try:
-        if action == "verify":
+        if data.get("kind") == "fraud_case":
+            message, mark_handled = _fraud_action(db, admin, data, action, (reason or "").strip())
+        elif action == "verify":
             message = _verify(db, data)
         elif action == "approve":
             message = _approve(db, data)

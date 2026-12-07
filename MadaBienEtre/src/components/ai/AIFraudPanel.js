@@ -4,12 +4,15 @@
 //  1) une analyse manuelle par n° de réservation ;
 //  2) un scan des dernières réservations (10 max) pour faire ressortir
 //     celles à examiner en priorité.
-import { useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { useState, useEffect, useCallback } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../context/ThemeContext';
 import { colors, spacing, typography } from '../../theme';
 import aiService from '../../services/aiService';
 import adminService from '../../services/adminService';
+import fraudService, { LEVEL_META } from '../../services/fraudService';
+import { navigateToAdminDetail } from '../admin/AdminDetailKit';
 import { AICard, AIButton, AIField, AIError, AIEmpty } from './AIPrimitives';
 import AIInsightCard from './AIInsightCard';
 import { toPositiveInt, toPercentNumber } from './aiHelpers';
@@ -48,6 +51,17 @@ const toList = (payload) => {
 
 const AIFraudPanel = () => {
   const { colors: tc } = useTheme();
+  const navigation = useNavigation();
+  const [openCases, setOpenCases] = useState({ total: 0, items: [] });
+
+  // Dossiers ouverts (créés automatiquement par l'IA anti-fraude) : l'admin décide depuis le dossier.
+  const loadCases = useCallback(async () => {
+    const res = await fraudService.getCases({ status: 'open', limit: 3 });
+    if (res.success) setOpenCases({ total: res.data?.total || 0, items: res.data?.items || [] });
+  }, []);
+  useEffect(() => {
+    loadCases();
+  }, [loadCases]);
   const [bookingId, setBookingId] = useState('');
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState(null);
@@ -118,6 +132,32 @@ const AIFraudPanel = () => {
       icon="shield-checkmark-outline"
       subtitle="Détection d'activités suspectes sur les réservations"
     >
+      <View style={[styles.casesBox, { borderColor: tc.border }]}>
+        <Text style={[{ fontFamily: typography.fontFamily.bold, fontWeight: '700', color: tc.text }]}>
+          {openCases.total} dossier(s) de fraude à traiter
+        </Text>
+        {openCases.items.map((c) => (
+          <TouchableOpacity
+            key={c.id}
+            onPress={() => navigateToAdminDetail(navigation, 'FraudCaseDetail', { caseId: c.id })}
+            style={styles.caseLine}
+          >
+            <Text style={{ color: (LEVEL_META[c.risk_level] || LEVEL_META.low).color, fontFamily: typography.fontFamily.bold }}>
+              {c.risk_percent}%
+            </Text>
+            <Text style={[{ fontFamily: typography.fontFamily.regular, color: tc.text, flex: 1 }]} numberOfLines={1}>
+              {c.title} · {c.subject_name}
+            </Text>
+          </TouchableOpacity>
+        ))}
+        <AIButton
+          variant="outline"
+          icon="shield-checkmark-outline"
+          label="Ouvrir le menu Fraude"
+          onPress={() => navigateToAdminDetail(navigation, 'FraudCases', {})}
+        />
+      </View>
+
       <View style={styles.row}>
         <AIField
           style={styles.flex}
@@ -160,6 +200,8 @@ const AIFraudPanel = () => {
 };
 
 const styles = StyleSheet.create({
+  casesBox: { borderWidth: 1, borderRadius: 12, padding: spacing.sm, marginBottom: spacing.md, gap: 6 },
+  caseLine: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   checkBtn: { marginBottom: spacing.sm },

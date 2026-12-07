@@ -159,6 +159,15 @@ class Settings(BaseSettings):
     # Blocage automatique (désactivé par défaut : une IP partagée/NAT pourrait bloquer des innocents)
     SECURITY_AUTO_BLOCK: bool = os.getenv("SECURITY_AUTO_BLOCK", "False").lower() == "true"
     SECURITY_AUTO_BLOCK_MINUTES: int = int(os.getenv("SECURITY_AUTO_BLOCK_MINUTES", "60"))
+    # Anti-fraude (menu admin « Fraude » + notifications) — voir services/fraud_service.py
+    FRAUD_ENABLED: bool = os.getenv("FRAUD_ENABLED", "True").lower() == "true"
+    # Score minimum (0 -> 1) pour ouvrir un dossier ; il faut en plus au moins un signal de comportement
+    FRAUD_CASE_MIN_SCORE: float = float(os.getenv("FRAUD_CASE_MIN_SCORE", "0.45"))
+    FRAUD_SCAN_SECONDS: int = int(os.getenv("FRAUD_SCAN_SECONDS", "600"))   # balayage automatique
+    FRAUD_SCAN_HOURS: int = int(os.getenv("FRAUD_SCAN_HOURS", "48"))        # période analysée à chaque balayage
+    FRAUD_NOTIFY_COOLDOWN_SECONDS: int = int(os.getenv("FRAUD_NOTIFY_COOLDOWN_SECONDS", "1800"))
+    # Distance max (km) entre la position du thérapeute au démarrage du massage et l'adresse du client
+    FRAUD_PRESENCE_MAX_KM: float = float(os.getenv("FRAUD_PRESENCE_MAX_KM", "1.5"))
     # Surveillance de la machine Linux (lecture de /var/log/auth.log, ports, fichiers...)
     SECURITY_HOST_MONITOR: bool = os.getenv("SECURITY_HOST_MONITOR", "True").lower() == "true"
     SECURITY_HOST_SCAN_SECONDS: int = int(os.getenv("SECURITY_HOST_SCAN_SECONDS", "30"))
