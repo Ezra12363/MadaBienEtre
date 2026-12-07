@@ -1,5 +1,5 @@
 # app/api/auth.py - Partie login simplifiée
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 from typing import Optional
@@ -50,6 +50,7 @@ from ..services.account_notifications import (
     send_pending_activation_email,
 )
 from ..services.notification_service import send_admin_notification
+from ..services import security_monitor as sec_monitor
 from ..core.config import settings
 from fastapi.security import OAuth2PasswordRequestForm
 
@@ -190,6 +191,7 @@ async def verify_otp(otp_data: OTPRequest, db: Session = Depends(get_db)):
 # Esory ny LoginRequest ao amin'ny /login
 @router.post("/login", response_model=Token)
 async def login(
+    request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db)
 ):
@@ -199,6 +201,11 @@ async def login(
     # form_data.username = email (ny OAuth2 dia mitaky username)
     user = db.query(User).filter(User.email == form_data.username).first()
     if not user or not verify_password(form_data.password, user.password):
+        # Menu admin « Sécurité » : journalise l'échec + détecte la force brute
+        await asyncio.to_thread(
+            sec_monitor.register_failed_login, request, form_data.username,
+            "compte_inconnu" if not user else "mot_de_passe_incorrect",
+        )
         raise HTTPException(
             status_code=401, 
             detail="Invalid credentials",
@@ -221,6 +228,9 @@ async def login(
     
     access_token = create_access_token(data={"sub": str(user.id), "role": user.role})
     refresh_token = create_refresh_token(data={"sub": str(user.id), "role": user.role})
+
+    # Menu admin « Sécurité » : trace les connexions des administrateurs
+    await asyncio.to_thread(sec_monitor.register_successful_login, request, user)
     
     return {
         "access_token": access_token,

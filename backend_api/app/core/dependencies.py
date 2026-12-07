@@ -159,11 +159,20 @@ async def get_current_user_optional(
 # ============================================================
 
 async def get_current_admin(
+    request: Request,
     current_user: User = Depends(get_current_user),
 ) -> User:
     """Autorise uniquement les administrateurs."""
 
     if not _is_admin_role(current_user):
+        # Menu admin « Sécurité » : tentative d'accès à une route admin par un non-admin
+        try:
+            from starlette.concurrency import run_in_threadpool
+            from ..services import security_monitor as sm
+
+            await run_in_threadpool(sm.report_access_denied, request, current_user, "admin_forbidden")
+        except Exception:  # noqa: BLE001
+            pass
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Accès refusé : droits administrateur requis.",

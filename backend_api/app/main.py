@@ -46,6 +46,7 @@ from .api import (
     messenger,
     messenger_ws,
     cards,  # ✅ cartes bancaires enregistrées (Stripe)
+    security,  # ✅ Admin : menu « Sécurité » (incidents, serveur, IP bloquées)
 )
 
 from .api.availability import router as availability_router
@@ -155,10 +156,23 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.exception("Planificateur de notifications non démarré")
 
+    # Menu admin « Sécurité » : surveillance de la machine Linux (SSH, ports, fichiers, charge)
+    host_monitor_task = None
+    try:
+        import asyncio as _asyncio
+
+        from .services.host_monitor import host_monitor_loop
+
+        host_monitor_task = _asyncio.create_task(host_monitor_loop())
+    except Exception:
+        logger.exception("Surveillance de la machine non démarrée")
+
     yield
 
     if scheduler_task is not None:
         scheduler_task.cancel()
+    if host_monitor_task is not None:
+        host_monitor_task.cancel()
 
     logger.info(
         "Shutting down %s",
@@ -464,6 +478,7 @@ app.include_router(sos.router)
 app.include_router(analytics.router)
 app.include_router(stats.router)
 app.include_router(admin.router)
+app.include_router(security.router)  # /admin/security/... (menu admin « Sécurité »)
 
 
 # ============================================================

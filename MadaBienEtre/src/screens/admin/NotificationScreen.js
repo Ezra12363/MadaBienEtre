@@ -107,6 +107,7 @@ const CATEGORY_LABELS = {
 const getTargetScreen = (type) => {
   const t = String(type || '').toLowerCase();
 
+  if (t.includes('security')) return 'Security';
   if (t.includes('sos') || t.includes('alert') || t.includes('emergency')) return 'SOSAlerts';
   if (t.includes('therapist') || t.includes('approval')) return 'Approvals';
   if (t.includes('payment') || t.includes('refund')) return 'Payments';

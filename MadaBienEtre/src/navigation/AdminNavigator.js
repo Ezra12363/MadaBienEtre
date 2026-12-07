@@ -63,6 +63,7 @@ import PaymentsScreen from '../screens/admin/PaymentsScreen';
 import ReviewsScreen from '../screens/admin/ReviewsScreen';
 import SOSAlertsScreen from '../screens/admin/SOSAlertsScreen';
 import SOSAlertDetailScreen from '../screens/admin/SOSAlertDetailScreen';
+import SecurityScreen from '../screens/admin/SecurityScreen';
 import AnalyticsScreen from '../screens/admin/AnalyticsScreen';
 import AIInsightsScreen from '../screens/admin/AIInsightsScreen';
 import SettingsScreen from '../screens/admin/SettingsScreen';
@@ -173,6 +174,11 @@ const DashboardStack = () => {
       <Stack.Screen
         name="SOSAlertDetail"
         component={SOSAlertDetailScreen}
+      />
+
+      <Stack.Screen
+        name="Security"
+        component={SecurityScreen}
       />
 
       <Stack.Screen
@@ -349,6 +355,11 @@ const ManagementStack = () => {
       />
 
       <Stack.Screen
+        name="Security"
+        component={SecurityScreen}
+      />
+
+      <Stack.Screen
         name="MassageTypes"
         component={MassageTypesScreen}
       />
@@ -483,6 +494,13 @@ const ManagementScreen = ({
       label: 'Types de massage',
       color: '#4A90D9',
     },
+
+    {
+      id: 'Security',
+      icon: 'shield-checkmark-outline',
+      label: 'Sécurité',
+      color: '#C0392B',
+    },
   ];
 
 
@@ -506,7 +524,7 @@ const ManagementScreen = ({
 
       <Header
         title="Gestion"
-        subtitle="Thérapeutes, paiements, avis et alertes"
+        subtitle="Thérapeutes, paiements, avis, alertes et sécurité"
       />
 
 

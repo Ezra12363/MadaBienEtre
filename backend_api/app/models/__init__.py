@@ -16,6 +16,7 @@ from .availability import TherapistAvailability, BlockedDate, BookingSlot
 from .session import MassageSession
 from .therapist_certificate import TherapistCertificate
 from .finance import PlatformSetting, CommissionPayment, StripeCustomer, PaymentCard
+from .security import SecurityEvent, BlockedIP
 from .messenger import (
     MessengerConversation, MessengerMember, MessengerMessage, MessengerReaction,
     MessengerHidden, MessengerCall, MessengerBlock, MessengerReport,
@@ -62,6 +63,8 @@ __all__ = [
     'CommissionPayment',
     'StripeCustomer',
     'PaymentCard',
+    'SecurityEvent',
+    'BlockedIP',
     'MessengerConversation',
     'MessengerMember',
     'MessengerMessage',

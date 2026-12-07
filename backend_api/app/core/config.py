@@ -149,6 +149,27 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
     LOG_FILE: str = os.getenv("LOG_FILE", "app.log")
     
+    # Sécurité (menu admin « Sécurité »)
+    SECURITY_MONITOR_ENABLED: bool = os.getenv("SECURITY_MONITOR_ENABLED", "True").lower() == "true"
+    # True seulement derrière un reverse-proxy de confiance (Nginx...) : lit X-Forwarded-For
+    SECURITY_TRUST_PROXY: bool = os.getenv("SECURITY_TRUST_PROXY", "False").lower() == "true"
+    # Échecs de connexion (même IP ou même email) avant alerte « brute force »
+    SECURITY_BRUTE_FORCE_THRESHOLD: int = int(os.getenv("SECURITY_BRUTE_FORCE_THRESHOLD", "5"))
+    SECURITY_BRUTE_FORCE_WINDOW: int = int(os.getenv("SECURITY_BRUTE_FORCE_WINDOW", "600"))  # secondes
+    # Blocage automatique (désactivé par défaut : une IP partagée/NAT pourrait bloquer des innocents)
+    SECURITY_AUTO_BLOCK: bool = os.getenv("SECURITY_AUTO_BLOCK", "False").lower() == "true"
+    SECURITY_AUTO_BLOCK_MINUTES: int = int(os.getenv("SECURITY_AUTO_BLOCK_MINUTES", "60"))
+    # Surveillance de la machine Linux (lecture de /var/log/auth.log, ports, fichiers...)
+    SECURITY_HOST_MONITOR: bool = os.getenv("SECURITY_HOST_MONITOR", "True").lower() == "true"
+    SECURITY_HOST_SCAN_SECONDS: int = int(os.getenv("SECURITY_HOST_SCAN_SECONDS", "30"))
+    SECURITY_AUTH_LOG: str = os.getenv("SECURITY_AUTH_LOG", "")  # vide = auto (/var/log/auth.log ou /var/log/secure)
+    # Ports que le serveur a le droit d'écouter (tout autre port ouvert déclenche une alerte)
+    SECURITY_EXPECTED_PORTS: str = os.getenv("SECURITY_EXPECTED_PORTS", "22,80,443,8000,5432")
+    # Clé partagée pour que fail2ban / Wazuh / un script envoient des événements (POST /admin/security/ingest)
+    SECURITY_INGEST_KEY: str = os.getenv("SECURITY_INGEST_KEY", "")
+    # Conservation du journal (jours)
+    SECURITY_RETENTION_DAYS: int = int(os.getenv("SECURITY_RETENTION_DAYS", "90"))
+
     # Features
     FEATURE_PAYMENTS: bool = True
     FEATURE_AI: bool = True

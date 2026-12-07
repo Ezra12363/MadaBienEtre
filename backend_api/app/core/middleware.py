@@ -137,6 +137,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         if len(history) >= self.max_requests:
             retry_after = max(1, int(self.window - (now - history[0])) + 1)
+            try:
+                from ..services import security_monitor as sm
+                sm.report_rate_limit(request)
+            except Exception:  # noqa: BLE001
+                pass
             return Response(
                 content=json.dumps({
                     "detail": "Too many requests. Please try again later."
@@ -148,6 +153,46 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         history.append(now)
         return await call_next(request)
+
+class SecurityMonitorMiddleware(BaseHTTPMiddleware):
+    """
+    Menu admin « Sécurité » : bloque les IP bannies, détecte les attaques web
+    (injection SQL, XSS, path traversal, scanners...) et les jetons falsifiés.
+    Les incidents sont écrits dans security_events (jamais d'exception vers le client).
+    """
+
+    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+        if not settings.SECURITY_MONITOR_ENABLED or request.method == "OPTIONS":
+            return await call_next(request)
+
+        from starlette.concurrency import run_in_threadpool
+        from ..services import security_monitor as sm
+
+        ip = sm.client_ip(request)
+
+        if sm.is_ip_blocked(ip):
+            return Response(
+                content=json.dumps({"detail": "Accès refusé."}),
+                status_code=403,
+                media_type="application/json",
+            )
+
+        rule = sm.inspect_request(request)
+        if rule:
+            await run_in_threadpool(sm.report_attack, request, rule)
+
+        response = await call_next(request)
+
+        # 401 avec un jeton envoyé = jeton invalide / expiré / falsifié (hors page de connexion)
+        if (
+            response.status_code == 401
+            and request.headers.get("authorization")
+            and not request.url.path.startswith(("/login", "/auth/login"))
+        ):
+            await run_in_threadpool(sm.report_access_denied, request, None, "invalid_token")
+
+        return response
+
 
 class ExceptionHandlerMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
@@ -222,6 +267,10 @@ def setup_middlewares(app):
             allowed_hosts=["*"]
         )
         app.add_middleware(HTTPSRedirectMiddleware)
+
+    # Surveillance sécurité (menu admin « Sécurité ») : juste à l'intérieur du CORS,
+    # pour que même la réponse « IP bloquée » reçoive les en-têtes CORS.
+    app.add_middleware(SecurityMonitorMiddleware)
 
     # ✅ CORS — ajouté EN DERNIER pour devenir le middleware le plus
     # extérieur et garantir que TOUTE réponse (y compris les erreurs
