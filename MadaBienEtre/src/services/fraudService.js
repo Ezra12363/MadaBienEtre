@@ -42,7 +42,9 @@ const fraudService = {
   suspend: (id, reason) =>
     call(() => post(`${BASE}/cases/${id}/suspend`, { reason: reason || undefined }), 'Suspension impossible'),
 
-  scanNow: (hours = 48) => call(() => post(`${BASE}/scan?hours=${hours}`), "L'analyse a échoué"),
+  // L'analyse peut dépasser les 15 s du délai par défaut : on laisse 2 minutes.
+  scanNow: (hours = 720) =>
+    call(() => post(`${BASE}/scan?hours=${hours}`, {}, { timeout: 120000 }), "L'analyse a échoué"),
 };
 
 export const LEVEL_META = {

@@ -956,7 +956,7 @@ def recheck_case(db: Session, case: FraudCase, admin: Optional[User] = None) -> 
 # ============================================================
 
 def _check_users(db: Session, booking_id: Optional[int], user_ids: Iterable[int], trigger: str) -> Dict[str, int]:
-    stats = {"analyzed": 0, "created": 0, "updated": 0, "escalated": 0}
+    stats: Dict[str, Any] = {"analyzed": 0, "created": 0, "updated": 0, "escalated": 0, "evals": []}
     booking = db.query(Booking).filter(Booking.id == booking_id).first() if booking_id else None
     targets: List[Tuple[int, str]] = []
     seen = set()
@@ -977,6 +977,10 @@ def _check_users(db: Session, booking_id: Optional[int], user_ids: Iterable[int]
     for uid, role in targets:
         ev = evaluate_subject(db, uid, role, booking=booking if booking is not None and uid in (booking.client_id, booking.therapist_id) else None)
         stats["analyzed"] += 1
+        stats["evals"].append({
+            "user_id": uid, "role": role, "score": ev["risk_score"], "level": ev["risk_level"],
+            "qualifies": ev["qualifies"], "codes": [x["code"] for x in ev["signals"] if x["kind"] == "behavior"],
+        })
         case, outcome = upsert_case(db, ev, booking_id=booking.id if booking is not None else None)
         if case is not None and outcome in ("created", "escalated", "updated"):
             if outcome in stats:
@@ -1021,38 +1025,69 @@ def schedule_check(
         logger.exception("schedule_check")
 
 
-def scan_recent(hours: Optional[int] = None) -> Dict[str, Any]:
-    """Balayage : toutes les personnes actives récemment. Appelé périodiquement et via l'API admin."""
+def scan_recent(hours: Optional[int] = None, limit: int = 1000) -> Dict[str, Any]:
+    """Balayage : toutes les personnes actives sur la période. Appelé périodiquement et via l'API admin.
+
+    Retourne un compte rendu lisible : combien de comptes ont été analysés, combien de dossiers ouverts,
+    combien d'erreurs, et les comptes au score le plus élevé (même sous le seuil) pour que l'admin
+    voie que l'analyse a bien tourné, même quand il n'y a aucune fraude.
+    """
     hours = int(hours or _cfg("FRAUD_SCAN_HOURS", 48))
     started = time.time()
     db = SessionLocal()
-    totals = {"analyzed": 0, "created": 0, "updated": 0, "escalated": 0}
+    totals: Dict[str, Any] = {
+        "considered": 0, "analyzed": 0, "created": 0, "updated": 0, "escalated": 0,
+        "errors": 0, "below_threshold": 0, "first_error": None, "top": [],
+    }
+    evals: List[Dict[str, Any]] = []
     try:
         since = _now() - timedelta(hours=hours)
         users: set = set()
-        for (cid, tid) in db.query(Booking.client_id, Booking.therapist_id).filter(Booking.updated_at >= since).limit(2000).all():
-            users.add(cid)
-            if tid:
-                users.add(tid)
-        users |= {r[0] for r in db.query(Payment.user_id).filter(Payment.created_at >= since).limit(2000).all()}
-        users |= {r[0] for r in db.query(Review.therapist_id).filter(Review.created_at >= since).limit(1000).all()}
-        users |= {r[0] for r in db.query(Review.reviewer_id).filter(Review.created_at >= since).limit(1000).all()}
-        users |= {r[0] for r in db.query(Withdrawal.therapist_id).filter(Withdrawal.created_at >= since).limit(500).all()}
-        users.discard(None)
-        for uid in list(users)[:1500]:
+
+        def _add(rows):
+            for r in rows:
+                for v in (r if isinstance(r, (tuple, list)) or hasattr(r, "_mapping") else (r,)):
+                    if v:
+                        users.add(int(v))
+
+        # created_at OU updated_at : certaines anciennes lignes n'ont pas de updated_at
+        _add(db.query(Booking.client_id, Booking.therapist_id).filter(
+            (Booking.updated_at >= since) | (Booking.created_at >= since)).limit(5000).all())
+        _add(db.query(Payment.user_id).filter(Payment.created_at >= since).limit(3000).all())
+        _add(db.query(Review.therapist_id, Review.reviewer_id).filter(Review.created_at >= since).limit(2000).all())
+        _add(db.query(Withdrawal.therapist_id).filter(Withdrawal.created_at >= since).limit(1000).all())
+
+        ordered = sorted(users)
+        totals["considered"] = len(ordered)
+        for uid in ordered[:limit]:
             try:
                 st = _check_users(db, None, [uid], "scan")
-                for k in totals:
+                for k in ("analyzed", "created", "updated", "escalated"):
                     totals[k] += st.get(k, 0)
-            except Exception:  # noqa: BLE001
+                evals.extend(st.get("evals", []))
+            except Exception as exc:  # noqa: BLE001
                 db.rollback()
+                totals["errors"] += 1
+                totals["first_error"] = totals["first_error"] or f"{type(exc).__name__}: {exc}"[:200]
                 logger.exception("Analyse anti-fraude impossible pour user=%s", uid)
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
         db.rollback()
+        totals["errors"] += 1
+        totals["first_error"] = totals["first_error"] or f"{type(exc).__name__}: {exc}"[:200]
         logger.exception("Balayage anti-fraude impossible")
     finally:
+        try:
+            top = sorted(evals, key=lambda e: -e["score"])[:5]
+            for e in top:
+                e["name"] = _name(db, e["user_id"])
+                e["percent"] = round(e["score"] * 100)
+            totals["top"] = [e for e in top if e["score"] > 0]
+            totals["below_threshold"] = sum(1 for e in evals if not e["qualifies"])
+        except Exception:  # noqa: BLE001
+            logger.exception("Résumé du balayage impossible")
         db.close()
     totals["hours"] = hours
+    totals["truncated"] = totals["considered"] > limit
     totals["duration_s"] = round(time.time() - started, 1)
     return totals
 

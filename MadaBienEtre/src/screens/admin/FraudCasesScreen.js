@@ -72,6 +72,7 @@ const FraudCasesScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [scanResult, setScanResult] = useState(null);
   const [error, setError] = useState(null);
   const mounted = useRef(true);
 
@@ -127,14 +128,19 @@ const FraudCasesScreen = () => {
 
   const runScan = async () => {
     setScanning(true);
-    const res = await fraudService.scanNow(48);
+    setScanResult(null);
+    const res = await fraudService.scanNow(720);
     if (!mounted.current) return;
     setScanning(false);
     if (res.success) {
       const d = res.data || {};
-      toast.success(`${d.analyzed || 0} compte(s) analysé(s) · ${d.created || 0} nouveau(x) dossier(s)`);
+      setScanResult({ ...d, at: new Date() });
+      if (d.created > 0) toast.success(`${d.created} nouveau(x) dossier(s) ouvert(s)`);
+      else if (d.errors > 0) toast.error("L'analyse a rencontré des erreurs");
+      else toast.success('Analyse terminée : aucun comportement suspect');
       load({ silent: true });
     } else {
+      setScanResult({ failed: true, error: res.error, at: new Date() });
       toast.error(res.error);
     }
   };
@@ -157,6 +163,58 @@ const FraudCasesScreen = () => {
       })}
     </ScrollView>
   );
+
+  const renderScanResult = () => {
+    if (!scanResult) return null;
+    if (scanResult.failed) {
+      return (
+        <View style={[styles.scanCard, { borderColor: '#D32F2F', backgroundColor: tc.surface }]}>
+          <Text style={[fontBold, { color: '#D32F2F' }]}>L'analyse a échoué</Text>
+          <Text style={[font, styles.meta, { color: tc.textSecondary }]}>{scanResult.error}</Text>
+        </View>
+      );
+    }
+    const d = scanResult;
+    const ok = !d.errors;
+    return (
+      <View style={[styles.scanCard, { borderColor: ok ? '#2E8B57' : '#F5A623', backgroundColor: tc.surface }]}>
+        <Text style={[fontBold, { color: tc.text }]}>
+          Analyse terminée ({d.hours >= 24 ? `${Math.round(d.hours / 24)} derniers jours` : `${d.hours} h`})
+        </Text>
+        <Text style={[font, styles.meta, { color: tc.text }]}>
+          {d.analyzed} compte(s) analysé(s) sur {d.considered} actif(s) · {d.created} dossier(s) créé(s) · {d.updated} mis à jour
+          {d.escalated ? ` · ${d.escalated} escaladé(s)` : ''}
+        </Text>
+        {d.created === 0 && d.updated === 0 && !d.errors ? (
+          <Text style={[font, styles.meta, { color: '#2E8B57' }]}>
+            Aucun comportement suspect détecté : les comptes analysés sont sous le seuil d'alerte.
+          </Text>
+        ) : null}
+        {d.truncated ? (
+          <Text style={[font, styles.meta, { color: '#F5A623' }]}>
+            Analyse limitée aux premiers comptes : relancez ou réduisez la période.
+          </Text>
+        ) : null}
+        {d.errors ? (
+          <Text style={[font, styles.meta, { color: '#D32F2F' }]}>
+            {d.errors} erreur(s){d.first_error ? ` : ${d.first_error}` : ''}
+          </Text>
+        ) : null}
+        {(d.top || []).length > 0 ? (
+          <View style={{ marginTop: 6 }}>
+            <Text style={[font, styles.meta, { color: tc.textSecondary }]}>Comptes au score le plus élevé :</Text>
+            {d.top.map((t) => (
+              <Text key={`${t.user_id}`} style={[font, styles.meta, { color: tc.text }]}>
+                • {t.name} ({t.role === 'THERAPIST' ? 'thérapeute' : 'client'}) : {t.percent}%
+                {t.qualifies ? ' · dossier' : ' · sous le seuil'}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+        <Text style={[font, styles.meta, { color: tc.textSecondary }]}>Durée : {d.duration_s} s</Text>
+      </View>
+    );
+  };
 
   const renderThreat = () => {
     if (!overview) return null;
@@ -241,6 +299,7 @@ const FraudCasesScreen = () => {
         {scanning ? <ActivityIndicator color="#fff" /> : <Ionicons name="scan-outline" size={18} color="#fff" />}
         <Text style={[fontBold, styles.scanText]}>Lancer une analyse maintenant</Text>
       </TouchableOpacity>
+      {renderScanResult()}
       <TextInput
         value={query}
         onChangeText={setQuery}
@@ -312,6 +371,7 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 12 },
   hint: { fontSize: 12, marginTop: 4 },
   scanBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, borderRadius: 12, marginBottom: spacing.sm },
+  scanCard: { borderWidth: 1.5, borderRadius: 12, padding: spacing.md, marginBottom: spacing.sm, gap: 3 },
   scanText: { color: '#fff', fontSize: 14 },
   search: { borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginBottom: spacing.sm },
   chipRow: { marginBottom: spacing.sm, flexGrow: 0 },

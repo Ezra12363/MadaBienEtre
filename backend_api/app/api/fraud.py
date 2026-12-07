@@ -434,7 +434,11 @@ def suspend_subject(
 
 @router.post("/scan")
 def scan_now(
-    hours: int = Query(48, ge=1, le=720), admin: User = Depends(get_current_admin)
+    hours: int = Query(720, ge=1, le=2160), admin: User = Depends(get_current_admin)
 ):
-    """Balayage immédiat des activités récentes (les dossiers ouverts notifient les admins)."""
-    return fs.scan_recent(hours)
+    """Balayage immédiat (30 jours par défaut). Les dossiers ouverts notifient les admins.
+    Retourne un compte rendu : comptes analysés, dossiers créés, erreurs, comptes au score le plus élevé."""
+    try:
+        return fs.scan_recent(hours)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=f"Analyse impossible : {exc}")
