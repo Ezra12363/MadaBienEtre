@@ -12,7 +12,8 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.mahefanirina11.MadaBienEtre"
+      "bundleIdentifier": "com.mahefanirina11.MadaBienEtre",
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -57,7 +58,8 @@
           }
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+    "expo-apple-authentication"
     ]
   }
 }
