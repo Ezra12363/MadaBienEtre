@@ -17,7 +17,6 @@ import Header from '../../components/common/Header';
 import ChatActionSheet from '../../components/chat/ChatActionSheet';
 import PeerBar from '../../components/chat/PeerBar';
 import { ChatTrackingProvider } from '../../components/chat/ChatTrackingContext';
-import ChatAvatar from '../../components/chat/ChatAvatar';
 import ChatConfirmHost from '../../components/chat/ChatConfirmHost';
 import { getChatPalette, getChatBubbleMaxWidth, useChatSidePadding } from '../../components/chat/chatTheme';
 import AttachmentPreviewModal from '../../components/messenger/AttachmentPreviewModal';

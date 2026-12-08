@@ -21,10 +21,8 @@ import {
   StatusBar,
   Dimensions,
   Keyboard,
-  Animated,
   InteractionManager,
   findNodeHandle,
-  Easing,
   Image,
   Modal,
 } from 'react-native';
@@ -64,7 +62,7 @@ import {
 import { toastAdapters } from "../../utils/toast";
 
 import { getDisplayName } from '../../utils/userName';
-const { width } = Dimensions.get('window');
+const { width: _width } = Dimensions.get('window');
 
 const IS_WEB = Platform.OS === 'web';
 

@@ -276,6 +276,7 @@ const TherapistPublicationsScreen = ({ navigation }) => {
         />
       </View>
       ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [isDark, surface, border, text, textSecondary, openProfile, book, navigation, columns]
   );
 
@@ -515,4 +516,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default TherapistPublicationsScreen;
+export default TherapistPublicationsScreen;

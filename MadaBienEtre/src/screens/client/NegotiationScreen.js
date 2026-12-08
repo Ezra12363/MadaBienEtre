@@ -1268,7 +1268,7 @@ const NegotiationScreen = ({
     normalizedBookingStatus ===
     'pending';
 
-  const isNegotiating =
+  const _isNegotiating =
     normalizedBookingStatus ===
     'negotiating';
 

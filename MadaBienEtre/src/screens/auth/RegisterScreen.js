@@ -39,7 +39,6 @@ import {
   SafeAreaView,
   TextInput,
   Dimensions,
-  Easing,
   InteractionManager,
   useWindowDimensions,
 } from 'react-native';

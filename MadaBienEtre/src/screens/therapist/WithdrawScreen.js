@@ -179,7 +179,7 @@ const WithdrawScreen = ({ navigation }) => {
             onPress={() => {
               try {
                 navigation.navigate('EarningsScreen', { tab: 'retraits', ts: Date.now() });
-              } catch (e) {
+              } catch (_e) {
                 navigation.goBack();
               }
             }}

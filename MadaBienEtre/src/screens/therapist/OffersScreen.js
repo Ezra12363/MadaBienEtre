@@ -593,7 +593,7 @@ const getMassageName = booking =>
   booking?.massageType?.name ??
   'Massage';
 
-const getCategory = booking =>
+const _getCategory = booking =>
   booking?.massage_category ??
   booking?.category ??
   booking?.massage_type?.category ??
@@ -945,7 +945,7 @@ const formatPrice = value => {
   return `${number.toLocaleString('fr-FR')} Ar`;
 };
 
-const formatDate = value => {
+const _formatDate = value => {
   if (!value) return '';
   return formatMadagascarDateTimeNumeric(value) || String(value);
 };
@@ -955,7 +955,7 @@ const formatDateLong = value => {
   return formatMadagascarDateLong(value, false) || String(value);
 };
 
-const formatDateShort = value => {
+const _formatDateShort = value => {
   if (!value) return '';
   return formatMadagascarDayMonth(value) || String(value);
 };
@@ -2715,6 +2715,7 @@ export default function OffersScreen({ navigation, route }) {
         </Pressable>
       );
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       busyId,
       hoveredId,

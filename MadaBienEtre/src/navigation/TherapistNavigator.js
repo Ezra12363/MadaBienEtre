@@ -4,14 +4,12 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 
 import {
-  Platform,
   StatusBar,
   StyleSheet,
   View,
@@ -71,7 +69,6 @@ import NavigationScreen from '../screens/therapist/NavigationScreen';
 import ChatScreen from '../screens/therapist/ChatScreen';
 import SOSScreen from '../screens/therapist/SOSScreen';
 import SOSAlertUserDetailScreen from '../screens/shared/SOSAlertUserDetailScreen';
-import ConversationsScreen from '../screens/shared/ConversationsScreen';
 import MessengerStack from './MessengerStack';
 
 import WithdrawScreen from '../screens/therapist/WithdrawScreen';
@@ -105,8 +102,8 @@ const Tab = createBottomTabNavigator();
 
 const SCROLL_THRESHOLD = 8;
 const SHOW_AT_TOP = 10;
-const HIDE_TRANSLATE_Y = 100;
-const ANIMATION_DURATION = 240;
+const _HIDE_TRANSLATE_Y = 100;
+const _ANIMATION_DURATION = 240;
 
 // ============================================================
 // CONTEXT THÉRAPEUTE

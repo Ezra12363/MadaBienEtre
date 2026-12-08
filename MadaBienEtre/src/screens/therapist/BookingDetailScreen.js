@@ -239,7 +239,7 @@ const formatPrice = (value) => {
 
 // Le backend renvoie des datetimes UTC SANS "Z" : parseServerDate force
 // l'UTC, puis tout est affiché en heure de Madagascar (UTC+3).
-const parseDateValue = (value) => parseServerDate(value);
+const _parseDateValue = (value) => parseServerDate(value);
 
 const formatDate = (value) => {
   if (!value) {
@@ -438,7 +438,7 @@ const ClientAvatar = ({
 
   const radius = size / 2;
 
-  const initial =
+  const _initial =
     String(name || 'C')
       .trim()
       .charAt(0)

@@ -19,7 +19,7 @@ import { typography } from '../../theme';
 const PAGE = 10;
 
 export default function TherapistReviewsPanel({ therapistId, mode = 'public', onChanged }) {
-  const { colors: c, isDark } = useTheme();
+  const { colors: c, isDark: _isDark } = useTheme();
 
   const [stats, setStats] = useState(null);
   const [reviews, setReviews] = useState([]);

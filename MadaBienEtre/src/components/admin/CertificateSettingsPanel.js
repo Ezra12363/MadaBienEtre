@@ -151,7 +151,7 @@ export default function CertificateSettingsPanel() {
       } else {
         setMsg({ ok: false, text: res.error });
       }
-    } catch (e) {
+    } catch (_e) {
       setMsg({ ok: false, text: "Impossible d'envoyer l'image. Réessayez." });
     } finally {
       setBusy(null);
@@ -204,7 +204,7 @@ export default function CertificateSettingsPanel() {
   };
 
   // ------------------------------------------------------------------ UI
-  const ImageCard = ({ kind, title, help, url, custom, wide }) => (
+  const ImageCard = ({ kind, title, help, url, custom, wide: _wide }) => (
     <View style={[styles.imageCard, { borderColor: theme.border || '#E5E7EB' }]}>
       <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.label, txt]}>{title}</Text>
       <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.hint, sub]}>{help}</Text>

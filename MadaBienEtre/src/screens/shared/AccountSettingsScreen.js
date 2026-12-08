@@ -13,7 +13,7 @@
 // Responsive : contenu centré (max 720 px) sur web/tablette, pleine largeur
 // sur Android/iOS. Fonctionne à l'identique sur Web et Android.
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,

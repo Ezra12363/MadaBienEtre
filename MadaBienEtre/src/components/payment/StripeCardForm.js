@@ -86,7 +86,7 @@ function WebFields({ publishableKey, holderName, onSaved, title, buttonLabel }) 
       cancelled = true;
       try {
         element?.destroy();
-      } catch (e) {
+      } catch (_e) {
         /* ignore */
       }
     };
@@ -115,7 +115,7 @@ function WebFields({ publishableKey, holderName, onSaved, title, buttonLabel }) 
     }
     try {
       elementRef.current.clear();
-    } catch (e) {
+    } catch (_e) {
       /* ignore */
     }
     onSaved?.();

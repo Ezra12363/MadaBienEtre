@@ -35,7 +35,6 @@ import {
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import HeroBanner from '../../components/common/HeroBanner';
 import { HERO_IMAGES_THERAPIST } from '../../constants/heroImages';
 import * as Animatable from 'react-native-animatable';
@@ -60,9 +59,6 @@ import { BREAKPOINTS } from '../../hooks/useResponsive';
 import Header from '../../components/common/Header';
 import { useTopNavLayout } from '../../components/common/AppNavigation';
 
-import {
-  colors,
-} from '../../theme';
 import CountBadge from '../../components/common/CountBadge';
 import { typography } from '../../theme';
 import { getDisplayName } from '../../utils/userName';

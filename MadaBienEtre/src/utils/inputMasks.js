@@ -123,6 +123,7 @@ export const maskLabel = (max = 60) => (value) =>
 /** Texte libre d'une ligne : pas de caractères de contrôle, espaces nettoyés. */
 export const maskText = (max = 200) => (value) =>
   String(value ?? '')
+    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001F\u007F]/g, '')
     .replace(/\s{2,}/g, ' ')
     .replace(/^\s+/, '')
@@ -131,6 +132,7 @@ export const maskText = (max = 200) => (value) =>
 /** Texte libre multi-lignes (description, message, motif). */
 export const maskNote = (max = 1000) => (value) =>
   String(value ?? '')
+    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .replace(/^\s+/, '')
     .slice(0, max);

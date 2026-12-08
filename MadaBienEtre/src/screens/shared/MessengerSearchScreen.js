@@ -18,7 +18,7 @@ const MessengerSearchScreen = ({ navigation, route }) => {
   const scopeId = route.params?.conversationId;
   const { colors: themeColors, isDark } = useTheme();
   const palette = useMemo(() => getChatPalette(themeColors, isDark), [themeColors, isDark]);
-  const insets = useSafeAreaInsets();
+  const _insets = useSafeAreaInsets();
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState({ messages: [], conversations: [] });

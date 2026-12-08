@@ -232,7 +232,7 @@ export const NotificationProvider = ({ children }) => {
         const delay = Math.min(2000 * 2 ** notifSocketFailsRef.current, 30000);
         notifSocketNextTryRef.current = Date.now() + delay;
       };
-    } catch (error) {
+    } catch (_error) {
       notifSocketRef.current = null;
       notifSocketFailsRef.current += 1;
       notifSocketNextTryRef.current =

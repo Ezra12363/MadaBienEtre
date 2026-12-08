@@ -527,7 +527,7 @@ const MapViewWrapper = forwardRef(({
         try {
           if (heading != null && map.setHeading) map.setHeading(heading);
           if (map.setTilt) map.setTilt(pitch);
-        } catch (e) { /* non supporté : on garde la carte à plat */ }
+        } catch (_e) { /* non supporté : on garde la carte à plat */ }
       } else if (nativeMapRef.current?.animateCamera) {
         const cam = {
           center: { latitude: center.latitude, longitude: center.longitude },
@@ -541,7 +541,7 @@ const MapViewWrapper = forwardRef(({
     // Remet la carte "nord en haut" et à plat
     resetCamera: () => {
       if (Platform.OS === 'web' && webMapRef.current) {
-        try { webMapRef.current.setHeading(0); webMapRef.current.setTilt(0); } catch (e) {}
+        try { webMapRef.current.setHeading(0); webMapRef.current.setTilt(0); } catch (_e) { /* ignore */ }
       } else if (nativeMapRef.current?.animateCamera) {
         nativeMapRef.current.animateCamera({ heading: 0, pitch: 0 }, { duration: 500 });
       }
@@ -1807,4 +1807,4 @@ export default MapViewWrapper;
 
 export const Marker = RNMarker || View;
 export const Polyline = RNPolyline || View;
-export const Circle = RNCircle || View;
+export const Circle = RNCircle || View;

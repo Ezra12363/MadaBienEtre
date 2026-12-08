@@ -1176,11 +1176,11 @@ const adminService = {
   async getAdminSettings() {
     try {
       // Taux de commission : valeur RÉELLE de la plateforme (même source que Paramètres > Paiements)
-      let platformRate = null;
+      let platformRate;
       try {
         const real = await api.get('/wallet/admin/settings');
         platformRate = real?.data?.settings?.platform_commission_rate ?? null;
-      } catch (e) {
+      } catch (_e) {
         platformRate = null;
       }
       const response = await api.get('/admin/settings');

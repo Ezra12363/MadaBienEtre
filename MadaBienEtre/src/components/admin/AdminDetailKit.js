@@ -16,13 +16,12 @@
 //   - AdminImageViewer (zoom plein écran d'un document)
 //   - AdminConfirmDialog (confirmation, avec motif optionnel)
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ViewableImage } from '../common/ImageViewerModal';
 import {
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
-  Linking,
   Modal,
   Platform,
   RefreshControl,
@@ -40,7 +39,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../../context/ThemeContext';
 import { colors } from '../../theme';
 import Header from '../common/Header';
-import { API_URL } from '../../config/env';
 import { downloadDocument } from '../../utils/downloadFile';
 import { toastAdapters } from '../../utils/toast';
 import { typography } from '../../theme';
@@ -255,7 +253,7 @@ export const AdminToast = () => null;
    TÉLÉCHARGEMENT (web : fetch + blob avec le token ; mobile : Linking)
 ============================================================ */
 
-const getAuthToken = async () => {
+const _getAuthToken = async () => {
   const possibleKeys = [
     'authToken',
     'token',
@@ -386,7 +384,7 @@ export const useDetailLayout = () => {
 
 export const DetailScaffold = ({
   title,
-  subtitle,
+  subtitle: _subtitle,
   toast,
   refreshing = false,
   onRefresh,

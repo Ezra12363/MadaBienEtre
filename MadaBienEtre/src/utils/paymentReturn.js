@@ -10,7 +10,7 @@ try {
   // expo-linking est inclus avec Expo (expo-router / React Navigation) ; absent => pas de deep link.
   // eslint-disable-next-line global-require
   ExpoLinking = require('expo-linking');
-} catch (e) {
+} catch (_e) {
   ExpoLinking = null;
 }
 
@@ -21,7 +21,7 @@ export const makeAppUrl = (path, query) => {
   try {
     if (!ExpoLinking?.createURL) return undefined;
     return ExpoLinking.createURL(path, query ? { queryParams: query } : undefined);
-  } catch (e) {
+  } catch (_e) {
     return undefined;
   }
 };

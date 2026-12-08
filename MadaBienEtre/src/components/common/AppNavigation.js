@@ -76,7 +76,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import useChatUnread from '../../hooks/useChatUnread';
 import { useMessenger } from '../../context/MessengerContext';
-import { colors, typography, spacing } from '../../theme';
+import { typography, spacing } from '../../theme';
 
 import BottomTabBar from './BottomTabBar';
 import LiveShareChip from './LiveShareChip';

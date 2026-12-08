@@ -66,7 +66,7 @@ const PRIMARY = "#2E8B57";
 const SECONDARY = "#2E8B57";
 const SUCCESS = "#00C853";
 const WARNING = "#FF9800";
-const DANGER = "#E53935";
+const _DANGER = "#E53935";
 const STAR = "#FFB800";
 
 /* ============================================================
@@ -357,7 +357,7 @@ const openDirections = (item) => {
 const MONTHS_FULL = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
 // "28 septembre 2026 · 10:26"
-const formatSlotFull = (slot) => {
+const _formatSlotFull = (slot) => {
   if (!slot) return "";
   const d = new Date(slot.ts);
   return `${d.getDate()} ${MONTHS_FULL[d.getMonth()]} ${d.getFullYear()} · ${slot.start || ""}`;

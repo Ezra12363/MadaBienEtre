@@ -36,7 +36,7 @@ const MessengerListScreen = ({ navigation }) => {
   const palette = useMemo(() => getChatPalette(themeColors, isDark), [themeColors, isDark]);
   const { token, user } = useAuth();
   const { subscribe, presence, connected } = useMessenger();
-  const insets = useSafeAreaInsets();
+  const _insets = useSafeAreaInsets();
 
   const [items, setItems] = useState([]);
   const [archived, setArchived] = useState(false);

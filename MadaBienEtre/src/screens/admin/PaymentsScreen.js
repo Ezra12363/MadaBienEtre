@@ -26,9 +26,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 
 import Header from '../../components/common/Header';
-import { BarChart, HBars, StackedShare, StatTile, dayLabel, monthLabel } from '../../components/charts/SimpleCharts';
+import { BarChart, HBars, dayLabel, monthLabel } from '../../components/charts/SimpleCharts';
 import FilterBar, { EMPTY_FILTERS } from '../../components/payment/FilterBar';
-import { formatAr, formatDateTime, formatShort, inRange } from '../../components/payment/paymentUtils';
+import { formatAr, formatDateTime, inRange } from '../../components/payment/paymentUtils';
 import HideAmountsToggle from '../../components/common/HideAmountsToggle';
 import { useHideAmounts } from '../../hooks/useHideAmounts';
 import { useTheme } from '../../context/ThemeContext';
@@ -255,7 +255,7 @@ const PaymentsScreen = ({ navigation, route }) => {
           { key: 'commission', color: '#B8924A', name: 'Commission', short: 'Comm.' },
           { key: 'withdrawn', color: '#2F6DB5', name: 'Retraits payés', short: 'Retraits' },
         ];
-  const methodItems = Object.entries(ps.by_method || {}).map(([k, v], i) => ({ label: NAMES[k] || k, value: v, color: MCOL[i % MCOL.length] }));
+  const _methodItems = Object.entries(ps.by_method || {}).map(([k, v], i) => ({ label: NAMES[k] || k, value: v, color: MCOL[i % MCOL.length] }));
   const topItems = (ps.top_therapists || []).map((t) => ({ label: t.name || `#${t.therapist_id}`, value: t.gross, color: PRIMARY }));
 
   const Tab = ({ id, label, badge }) => (

@@ -215,7 +215,7 @@ class AIService {
     try {
       const types = await massageTypeService.getActiveMassageTypes();
       byId = Object.fromEntries(types.map((t) => [String(t.id), t]));
-    } catch (e) {
+    } catch (_e) {
       // Pas bloquant : on affichera "Massage #id".
     }
 

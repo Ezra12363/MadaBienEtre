@@ -32,13 +32,10 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
   Animated,
   Image,
   Linking,
-  Modal,
   Platform,
-  Pressable,
   ScrollView,
 } from 'react-native';
 
@@ -511,7 +508,7 @@ const TherapistAvatar = ({
     borderRadius: size / 2,
   };
 
-  const initial =
+  const _initial =
     String(name || 'T')
       .trim()
       .charAt(0)

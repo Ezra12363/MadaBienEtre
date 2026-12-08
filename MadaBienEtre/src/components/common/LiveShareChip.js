@@ -71,7 +71,7 @@ function PulseDot({ color }) {
 export default function LiveShareChip({ variant = 'onDark', compact = false, navigation: navProp, style }) {
   const live = useLiveSharing();
 
-  let hookNav = null;
+  let hookNav;
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks
     hookNav = useNavigation();

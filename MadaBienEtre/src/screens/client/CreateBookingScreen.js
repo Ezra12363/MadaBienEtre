@@ -12,8 +12,6 @@ import {
   KeyboardAvoidingView,
   SafeAreaView,
   ActivityIndicator,
-  Animated,
-  Easing,
   Image,
   Keyboard,
 } from 'react-native';

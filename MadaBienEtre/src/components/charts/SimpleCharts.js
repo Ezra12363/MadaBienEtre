@@ -324,7 +324,7 @@ export function StackedShare({ items = [], textColor = '#777' }) {
 }
 
 /** Tuile chiffre clé */
-export function StatTile({ label, value, color = '#2E8B57', icon, bg = '#fff', textColor = '#222', sub, basis = '45%' }) {
+export function StatTile({ label, value, color = '#2E8B57', icon: _icon, bg = '#fff', textColor = '#222', sub, basis = '45%' }) {
   return (
     <View style={[styles.tile, { backgroundColor: bg, flexBasis: basis }]}>
       <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.tileLabel, { color: textColor, opacity: 0.65 }]}>{label}</Text>

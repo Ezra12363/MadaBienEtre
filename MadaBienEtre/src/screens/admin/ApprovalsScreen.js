@@ -3,8 +3,6 @@
 import {
   useState,
   useCallback,
-  useEffect,
-  useRef,
 } from 'react';
 
 import {
@@ -22,10 +20,8 @@ import {
   TextInput,
   Platform,
   Pressable,
-  Animated,
   useWindowDimensions,
   KeyboardAvoidingView,
-  Linking,
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
@@ -40,7 +36,6 @@ import {
   navigateToAdminDetail,
   downloadAdminDocument,
 } from '../../components/admin/AdminDetailKit';
-import { API_URL } from '../../config/env';
 
 import { normalizeMediaUrl } from '../../utils/mediaUrl';
 import { toastAdapters } from "../../utils/toast";
@@ -447,36 +442,36 @@ const ApprovalsScreen = () => {
   const [processing, setProcessing] =
     useState(false);
 
-  const [selected, setSelected] =
+  const [_selected, setSelected] =
     useState(null);
 
   /* ==========================================================
      DETAILS MODAL
   ========================================================== */
 
-  const [showModal, setShowModal] =
+  const [_showModal, setShowModal] =
     useState(false);
 
   /* ==========================================================
      ✅ VISIONNEUSE PLEIN ÉCRAN (certificat professionnel)
   ========================================================== */
 
-  const [showImageViewer, setShowImageViewer] =
+  const [_showImageViewer, setShowImageViewer] =
     useState(false);
 
-  const [viewerImage, setViewerImage] = useState({
+  const [_viewerImage, setViewerImage] = useState({
     uri: null,
     title: '',
     fileName: 'document.jpg',
   });
 
-  const openImageViewer = (uri, title, fileName) => {
+  const _openImageViewer = (uri, title, fileName) => {
     if (!uri) return;
     setViewerImage({ uri, title, fileName });
     setShowImageViewer(true);
   };
 
-  const closeImageViewer = () => {
+  const _closeImageViewer = () => {
     setShowImageViewer(false);
   };
 
@@ -518,7 +513,7 @@ const ApprovalsScreen = () => {
 
   // Récupère le token JWT stocké côté client, quelle que soit la clé
   // utilisée par le AuthContext.
-  const getAuthToken = async () => {
+  const _getAuthToken = async () => {
     const possibleKeys = [
       'authToken',
       'token',
@@ -554,7 +549,7 @@ const ApprovalsScreen = () => {
   };
 
   // ✅ Image OU PDF, Web OU Android/iOS — même utilitaire que les pages de détails.
-  const handleDownload = async (url, suggestedFileName = 'document') => {
+  const _handleDownload = async (url, suggestedFileName = 'document') => {
     await downloadAdminDocument(url, suggestedFileName, showToast);
   };
 
@@ -654,7 +649,7 @@ const ApprovalsScreen = () => {
      FORMAT MONEY
   ========================================================== */
 
-  const formatMoney = (
+  const _formatMoney = (
     value
   ) => {
     const number =
@@ -788,7 +783,7 @@ const ApprovalsScreen = () => {
     });
   };
 
-  const closeDetails = () => {
+  const _closeDetails = () => {
     if (processing) {
       return;
     }
@@ -2253,7 +2248,7 @@ const ApprovalsScreen = () => {
    COMPACT INFO
 ============================================================ */
 
-const CompactInfo = ({
+const _CompactInfo = ({
   icon,
   label,
   value,

@@ -135,7 +135,7 @@ export default function useNegotiationAI({
               String(ctx.massageName).trim().toLowerCase()
           );
           if (found) ctx.massageTypeId = Number(found.id);
-        } catch (e) {
+        } catch (_e) {
           // non bloquant
         }
       }

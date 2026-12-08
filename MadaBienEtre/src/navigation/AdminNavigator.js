@@ -4,7 +4,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -41,7 +40,6 @@ import {
 } from '../components/common/AppNavigation';
 
 import {
-  colors,
   typography,
   spacing,
 } from '../theme';
@@ -93,8 +91,8 @@ const Stack = createNativeStackNavigator();
 
 const SCROLL_THRESHOLD = 8;
 const SHOW_AT_TOP = 10;
-const HIDE_TRANSLATE_Y = 100;
-const ANIMATION_DURATION = 240;
+const _HIDE_TRANSLATE_Y = 100;
+const _ANIMATION_DURATION = 240;
 
 
 // ============================================================

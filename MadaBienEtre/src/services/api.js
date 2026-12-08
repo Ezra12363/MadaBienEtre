@@ -74,7 +74,7 @@ api.interceptors.response.use(
       if (response.data && typeof response.data === 'object') {
         response.data = deepNormalizeMedia(response.data);
       }
-    } catch (_e) {}
+    } catch (_e) { /* ignore */ }
     return response;
   },
   async (error) => {
@@ -308,4 +308,4 @@ export const uploadFile = async (endpoint, formData, config = {}) => {
   }
 };
 
-export default api;
+export default api;

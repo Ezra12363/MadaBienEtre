@@ -92,7 +92,7 @@ class PaymentService {
         await Linking.openURL(url);
       }
       return { success: true };
-    } catch (error) {
+    } catch (_error) {
       return { success: false, error: "Impossible d'ouvrir le reçu." };
     }
   }
@@ -110,7 +110,7 @@ class PaymentService {
         await Linking.openURL(url);
       }
       return true;
-    } catch (error) {
+    } catch (_error) {
       return false;
     }
   }
@@ -218,22 +218,22 @@ class PaymentService {
           document.body.removeChild(a);
           setTimeout(() => window.URL.revokeObjectURL(objectUrl), 4000);
           return { success: true };
-        } catch (e) {
+        } catch (_e) {
           window.open(downloadUrl, '_blank');
           return { success: true };
         }
       }
 
-      let FileSystem = null;
-      let Sharing = null;
+      let FileSystem;
+      let Sharing;
       try {
         try {
           FileSystem = require('expo-file-system/legacy');
-        } catch (e) {
+        } catch (_e) {
           FileSystem = require('expo-file-system');
         }
         Sharing = require('expo-sharing');
-      } catch (e) {
+      } catch (_e) {
         FileSystem = null;
       }
       if (!FileSystem || !FileSystem.downloadAsync) {
@@ -255,7 +255,7 @@ class PaymentService {
         await Linking.openURL(downloadUrl.replace('&download=1', ''));
       }
       return { success: true };
-    } catch (error) {
+    } catch (_error) {
       return { success: false, error: 'Impossible de télécharger le reçu.' };
     }
   }

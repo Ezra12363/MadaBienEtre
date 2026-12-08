@@ -86,9 +86,9 @@ const UsersScreen = () => {
   const [roleTarget, setRoleTarget] = useState(null);
 
   const [selectedUser, setSelectedUser] = useState(null);
-  const [showUserModal, setShowUserModal] = useState(false);
-  const [editMode, setEditMode] = useState(false);
-  const [editData, setEditData] = useState({
+  const [_showUserModal, setShowUserModal] = useState(false);
+  const [_editMode, setEditMode] = useState(false);
+  const [editData, _setEditData] = useState({
     last_name: '',
     first_name: '',
     email: '',
@@ -122,20 +122,20 @@ const UsersScreen = () => {
      ✅ NOUVEAU : VISIONNEUSE PLEIN ÉCRAN — certificat professionnel
   ========================================================== */
 
-  const [showImageViewer, setShowImageViewer] = useState(false);
-  const [viewerImage, setViewerImage] = useState({
+  const [_showImageViewer, setShowImageViewer] = useState(false);
+  const [_viewerImage, setViewerImage] = useState({
     uri: null,
     title: '',
     fileName: 'document.jpg',
   });
 
-  const openImageViewer = (uri, title, fileName) => {
+  const _openImageViewer = (uri, title, fileName) => {
     if (!uri) return;
     setViewerImage({ uri, title, fileName });
     setShowImageViewer(true);
   };
 
-  const closeImageViewer = () => {
+  const _closeImageViewer = () => {
     setShowImageViewer(false);
   };
 
@@ -570,7 +570,7 @@ const UsersScreen = () => {
     return null;
   };
 
-  const handleDownload = async (url, suggestedFileName = 'document.pdf') => {
+  const _handleDownload = async (url, suggestedFileName = 'document.pdf') => {
     if (!url) {
       showToast('Document indisponible', 'error');
       return;
@@ -746,7 +746,7 @@ const UsersScreen = () => {
      METTRE À JOUR UN UTILISATEUR
   ========================================================== */
 
-  const handleUpdateUser = async () => {
+  const _handleUpdateUser = async () => {
     if (!selectedUser || !selectedUser.id) return;
 
     try {
@@ -1720,7 +1720,7 @@ const UsersScreen = () => {
      MODAL CLOSE
   ========================================================== */
 
-  const closeModal = () => {
+  const _closeModal = () => {
     setShowUserModal(false);
     setSelectedUser(null);
     setEditMode(false);

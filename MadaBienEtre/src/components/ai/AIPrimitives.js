@@ -337,7 +337,7 @@ export const AIMassageTypePicker = ({ value, onChange, label = 'Type de massage'
       const list = await massageTypeService.getActiveMassageTypes();
       setTypes(list);
       if (list.length > 0 && !value) onChange?.(list[0]);
-    } catch (e) {
+    } catch (_e) {
       setError('Impossible de charger les types de massage.');
     } finally {
       setLoading(false);

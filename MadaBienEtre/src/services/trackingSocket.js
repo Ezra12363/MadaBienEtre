@@ -82,7 +82,7 @@ export function createTrackingSocket({ bookingId, token, onMessage, onStatusChan
 
     try {
       ws = new WebSocket(buildUrl(bookingId, finalToken));
-    } catch (e) {
+    } catch (_e) {
       scheduleReconnect();
       return;
     }
@@ -96,7 +96,7 @@ export function createTrackingSocket({ bookingId, token, onMessage, onStatusChan
     };
 
     ws.onmessage = (event) => {
-      let msg = null;
+      let msg;
       try { msg = JSON.parse(event.data); } catch (_e) { return; }
       if (msg?.error && FATAL_ERRORS.includes(msg.error)) fatal = true;
       if (onMessage) onMessage(msg);
@@ -142,4 +142,4 @@ export function createTrackingSocket({ bookingId, token, onMessage, onStatusChan
   };
 }
 
-export default createTrackingSocket;
+export default createTrackingSocket;

@@ -4,13 +4,11 @@ import {
   useState,
   useRef,
   useEffect,
-  useCallback,
 } from 'react';
 
 import {
   View,
   Text,
-  TouchableOpacity,
   Pressable,
   StyleSheet,
   StatusBar,

@@ -3,8 +3,6 @@
 import {
   useState,
   useCallback,
-  useRef,
-  useEffect,
 } from 'react';
 
 import {
@@ -17,7 +15,6 @@ import {
   ActivityIndicator,
   SafeAreaView,
   Platform,
-  Animated,
   Pressable,
   useWindowDimensions,
 } from 'react-native';
@@ -35,8 +32,6 @@ import adminService from '../../services/adminService';
 import statsService from '../../services/statsService';
 import {
   BarChart,
-  HBars,
-  StackedShare,
   formatAr,
   formatCount,
 } from '../../components/charts/SimpleCharts';
@@ -305,7 +300,7 @@ const DashboardScreen = ({ navigation }) => {
   };
 
   // Style commun des cartes de graphiques
-  const chartCardStyle = {
+  const _chartCardStyle = {
     backgroundColor: themeColors.surface,
     borderColor: isDark
       ? 'rgba(255,255,255,0.06)'
@@ -314,7 +309,7 @@ const DashboardScreen = ({ navigation }) => {
     marginBottom: 14,
   };
 
-  const chartTitleStyle = { fontFamily: typography.fontFamily.regular,
+  const _chartTitleStyle = { fontFamily: typography.fontFamily.regular,
     color: themeColors.text,
     fontSize: 14,
     marginBottom: 10,
@@ -1787,7 +1782,7 @@ const DashboardScreen = ({ navigation }) => {
    DETAIL ITEM
 ============================================================ */
 
-const DetailItem = ({
+const _DetailItem = ({
   value,
   label,
   color,

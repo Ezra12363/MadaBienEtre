@@ -20,7 +20,7 @@ const toFullUrl = (path) => (/^https?:\/\//i.test(path) ? path : `${API_URL}${pa
 
 const safeName = (name, fallback) => {
   const cleaned = String(name || fallback)
-    .replace(/[^\w.\-]+/g, '_')
+    .replace(/[^\w.-]+/g, '_')
     .replace(/^_+|_+$/g, '');
   const base = cleaned || fallback;
   return /\.pdf$/i.test(base) ? base : `${base}.pdf`;
@@ -34,16 +34,16 @@ const httpMessage = (status) => {
 };
 
 const loadNativeModules = () => {
-  let FileSystem = null;
-  let Sharing = null;
+  let FileSystem;
+  let Sharing;
   try {
     try {
       FileSystem = require('expo-file-system/legacy');
-    } catch (e) {
+    } catch (_e) {
       FileSystem = require('expo-file-system');
     }
     Sharing = require('expo-sharing');
-  } catch (e) {
+  } catch (_e) {
     FileSystem = null;
     Sharing = null;
   }
@@ -65,10 +65,10 @@ export async function downloadAuthenticatedPdf(path, filename = 'certificat.pdf'
   const url = `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}_t=${Date.now()}`;
   const name = safeName(filename, 'certificat.pdf');
 
-  let token = null;
+  let token;
   try {
     token = await AsyncStorage.getItem(TOKEN_KEY);
-  } catch (e) {
+  } catch (_e) {
     token = null;
   }
   if (!token) {
@@ -112,7 +112,7 @@ export async function downloadAuthenticatedPdf(path, filename = 'certificat.pdf'
     const target = `${FileSystem.cacheDirectory}${name}`;
     try {
       await FileSystem.deleteAsync(target, { idempotent: true });
-    } catch (e) {
+    } catch (_e) {
       // pas bloquant
     }
 
@@ -120,7 +120,7 @@ export async function downloadAuthenticatedPdf(path, filename = 'certificat.pdf'
     if (!result || (result.status && result.status >= 400)) {
       try {
         await FileSystem.deleteAsync(target, { idempotent: true });
-      } catch (e) {
+      } catch (_e) {
         // pas bloquant
       }
       return { success: false, error: httpMessage(result?.status || 0) };
@@ -153,7 +153,7 @@ export async function downloadAuthenticatedPdf(path, filename = 'certificat.pdf'
 const sameOrigin = (url) => {
   try {
     return new URL(url).origin === new URL(API_URL).origin;
-  } catch (e) {
+  } catch (_e) {
     return false;
   }
 };
@@ -163,7 +163,7 @@ const documentFileName = (url, suggested, fallbackBase = 'document') => {
   const ext = getExtension(url) || getExtension(suggested) || 'jpg';
   const base = String(suggested || fallbackBase)
     .replace(/\.[A-Za-z0-9]{2,5}$/, '')
-    .replace(/[^\w.\-]+/g, '_')
+    .replace(/[^\w.-]+/g, '_')
     .replace(/^_+|_+$/g, '');
   return `${base || fallbackBase}.${ext}`;
 };
@@ -189,7 +189,7 @@ export async function downloadDocument(url, suggestedName = 'document', options 
     try {
       const token = await AsyncStorage.getItem(TOKEN_KEY);
       if (token) headers.Authorization = `Bearer ${token}`;
-    } catch (e) {
+    } catch (_e) {
       // pas bloquant : /uploads est public
     }
   }
@@ -212,7 +212,7 @@ export async function downloadDocument(url, suggestedName = 'document', options 
         document.body.removeChild(a);
         setTimeout(() => window.URL.revokeObjectURL(objectUrl), 4000);
         return { success: true };
-      } catch (fetchError) {
+      } catch (_fetchError) {
         // CORS / réseau : on laisse le navigateur ouvrir le fichier
         window.open(fullUrl, '_blank', 'noopener');
         return { success: true };
@@ -230,7 +230,7 @@ export async function downloadDocument(url, suggestedName = 'document', options 
     const target = `${FileSystem.cacheDirectory}${name}`;
     try {
       await FileSystem.deleteAsync(target, { idempotent: true });
-    } catch (e) {
+    } catch (_e) {
       // pas bloquant
     }
 
@@ -238,7 +238,7 @@ export async function downloadDocument(url, suggestedName = 'document', options 
     if (!result || (result.status && result.status >= 400)) {
       try {
         await FileSystem.deleteAsync(target, { idempotent: true });
-      } catch (e) {
+      } catch (_e) {
         // pas bloquant
       }
       return { success: false, error: `Téléchargement impossible (erreur ${result?.status || 0}).` };
@@ -272,7 +272,7 @@ export async function openDocument(url) {
     }
     await Linking.openURL(fullUrl);
     return { success: true };
-  } catch (e) {
+  } catch (_e) {
     return { success: false, error: "Impossible d'ouvrir le document." };
   }
 }

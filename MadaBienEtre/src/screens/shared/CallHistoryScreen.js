@@ -1,7 +1,7 @@
 // src/screens/shared/CallHistoryScreen.js
 // Historique des appels vocaux : sens, durée, manqués. Toucher = ouvrir la conversation.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +19,7 @@ import { getDisplayName } from '../../utils/userName';
 const CallHistoryScreen = ({ navigation }) => {
   const { colors: themeColors, isDark } = useTheme();
   const palette = useMemo(() => getChatPalette(themeColors, isDark), [themeColors, isDark]);
-  const insets = useSafeAreaInsets();
+  const _insets = useSafeAreaInsets();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 

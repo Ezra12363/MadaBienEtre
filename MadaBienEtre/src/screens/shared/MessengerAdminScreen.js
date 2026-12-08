@@ -2,7 +2,7 @@
 // Modération (administrateurs) : signalements à traiter + liste de tous les
 // groupes (rejoindre un groupe pour le gérer ou modérer ses messages).
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,7 +20,7 @@ const REASONS = { spam: 'Spam', harcelement: 'Harcèlement', contenu_inapproprie
 const MessengerAdminScreen = ({ navigation }) => {
   const { colors: themeColors, isDark } = useTheme();
   const palette = useMemo(() => getChatPalette(themeColors, isDark), [themeColors, isDark]);
-  const insets = useSafeAreaInsets();
+  const _insets = useSafeAreaInsets();
   const [tab, setTab] = useState('reports');
   const [reports, setReports] = useState([]);
   const [groups, setGroups] = useState([]);

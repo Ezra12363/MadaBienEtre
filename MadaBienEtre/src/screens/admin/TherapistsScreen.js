@@ -20,14 +20,13 @@ import {
   Image,
   Platform,
   Linking,
-  KeyboardAvoidingView,
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '../../context/ThemeContext';
-import { colors, spacing, typography } from '../../theme';
+import { colors, typography } from '../../theme';
 import Header from '../../components/common/Header';
 import adminService from '../../services/adminService';
 import AdminUserAddressModal from '../../components/admin/AdminUserAddressModal';
@@ -166,7 +165,7 @@ const getFullAddress = (item) => {
   return 'Adresse non renseignée';
 };
 
-const getLatitude = (item) => {
+const _getLatitude = (item) => {
   if (!item) return null;
 
   const value =
@@ -191,7 +190,7 @@ const getLatitude = (item) => {
     : null;
 };
 
-const getLongitude = (item) => {
+const _getLongitude = (item) => {
   if (!item) return null;
 
   const value =
@@ -246,12 +245,12 @@ const TherapistsScreen = () => {
   const [selectedTherapist, setSelectedTherapist] =
     useState(null);
 
-  const [showModal, setShowModal] = useState(false);
+  const [_showModal, setShowModal] = useState(false);
 
-  const [loadingCertificate, setLoadingCertificate] =
+  const [_loadingCertificate, setLoadingCertificate] =
     useState(false);
 
-  const [certificateInfo, setCertificateInfo] =
+  const [_certificateInfo, setCertificateInfo] =
     useState(null);
 
   const [error, setError] = useState(null);
@@ -287,7 +286,7 @@ const TherapistsScreen = () => {
     fileName: 'document.jpg',
   });
 
-  const openImageViewer = (uri, title, fileName) => {
+  const _openImageViewer = (uri, title, fileName) => {
     if (!uri) return;
     setViewerImage({ uri, title, fileName });
     setShowImageViewer(true);
@@ -536,7 +535,7 @@ const TherapistsScreen = () => {
      CERTIFICATE
   ========================================================== */
 
-  const loadCertificateInfo =
+  const _loadCertificateInfo =
     async (therapistId) => {
       setLoadingCertificate(true);
       setCertificateInfo(null);
@@ -771,7 +770,7 @@ const TherapistsScreen = () => {
      ONLINE STATUS
   ========================================================== */
 
-  const toggleOnlineStatus = (
+  const _toggleOnlineStatus = (
     therapist
   ) => {
     if (!therapist?.id) return;
@@ -2096,7 +2095,7 @@ const TherapistsScreen = () => {
      MODAL CLOSE
   ========================================================== */
 
-  const closeModal = () => {
+  const _closeModal = () => {
     setShowModal(false);
     setSelectedTherapist(null);
     setCertificateInfo(null);
@@ -2638,7 +2637,7 @@ const TherapistsScreen = () => {
    SECTION TITLE
 ================================================================ */
 
-const SectionTitle = ({
+const _SectionTitle = ({
   title,
   themeColors,
 }) => (
@@ -2659,7 +2658,7 @@ const SectionTitle = ({
    INFO ROW
 ================================================================ */
 
-const InfoRow = ({
+const _InfoRow = ({
   label,
   value,
   valueColor,

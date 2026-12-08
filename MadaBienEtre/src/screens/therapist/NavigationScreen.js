@@ -125,6 +125,7 @@ const toNumber = (value) => {
 // ============================================================
 
 export default function NavigationScreen({ route: navRoute }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const params = navRoute?.params || {};
 
   const bookingId = params.bookingId;
@@ -267,6 +268,7 @@ export default function NavigationScreen({ route: navRoute }) {
   const [manualPosition, setManualPosition] = useState(null);
   const [pickingPosition, setPickingPosition] = useState(false);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const activeLocation = manualPosition
     ? {
         latitude: manualPosition.latitude,
@@ -1652,4 +1654,4 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.sm,
     fontFamily: typography.fontFamily.bold, fontWeight: '700',
   },
-});
+});

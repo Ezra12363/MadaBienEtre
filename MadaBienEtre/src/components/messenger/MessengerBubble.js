@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { typography } from '../../theme';
 import { buildFileUrl } from '../../services/messengerService';
-import { formatClock, getMapsUrl, resolvePhotoUrl } from '../../utils/chatUi';
+import { formatClock, resolvePhotoUrl } from '../../utils/chatUi';
 import { formatSize } from '../../utils/messengerUtils';
 import ChatAvatar from '../chat/ChatAvatar';
 import LocationMessageCard from '../chat/LocationMessageCard';

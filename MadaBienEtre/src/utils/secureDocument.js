@@ -18,7 +18,7 @@ const toFullUrl = (path) =>
 const sameOrigin = (url) => {
   try {
     return new URL(url).origin === new URL(API_URL).origin;
-  } catch (e) {
+  } catch (_e) {
     return false;
   }
 };
@@ -44,10 +44,10 @@ const loadFileSystem = () => {
   try {
     try {
       return require('expo-file-system/legacy');
-    } catch (e) {
+    } catch (_e) {
       return require('expo-file-system');
     }
-  } catch (e) {
+  } catch (_e) {
     return null;
   }
 };
@@ -66,7 +66,7 @@ export async function fetchPdfAsBase64(path) {
     try {
       const token = await AsyncStorage.getItem(TOKEN_KEY);
       if (token) headers.Authorization = `Bearer ${token}`;
-    } catch (e) {
+    } catch (_e) {
       // pas bloquant
     }
   }
@@ -102,7 +102,7 @@ export async function fetchPdfAsBase64(path) {
     } finally {
       try {
         await FileSystem.deleteAsync(target, { idempotent: true });
-      } catch (e) {
+      } catch (_e) {
         // pas bloquant
       }
     }

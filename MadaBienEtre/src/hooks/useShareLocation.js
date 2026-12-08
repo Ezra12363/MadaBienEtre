@@ -33,7 +33,7 @@ export default function useShareLocation() {
         longitude: pos.coords.longitude,
         accuracy: pos.coords.accuracy,
       };
-    } catch (error) {
+    } catch (_error) {
       return {
         ok: false,
         reason: 'unavailable',

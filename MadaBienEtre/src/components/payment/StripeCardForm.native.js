@@ -18,7 +18,7 @@ let StripeRN = null;
 try {
   // eslint-disable-next-line global-require
   StripeRN = require('@stripe/stripe-react-native');
-} catch (e) {
+} catch (_e) {
   StripeRN = null;
 }
 

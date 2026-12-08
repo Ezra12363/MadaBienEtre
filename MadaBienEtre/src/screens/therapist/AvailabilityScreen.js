@@ -39,7 +39,7 @@ const IS_WEB = Platform.OS === 'web';
 
 const PRIMARY = colors.primary || '#2E8B57';
 const DANGER = colors.error || '#DC2626';
-const WARNING = '#D97706';
+const _WARNING = '#D97706';
 
 const DAY_NAMES = [
   'Dimanche',

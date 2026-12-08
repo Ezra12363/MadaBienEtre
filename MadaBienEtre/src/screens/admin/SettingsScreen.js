@@ -16,7 +16,6 @@
 
 import {
   useState,
-  useEffect,
   useRef,
   useCallback,
 } from 'react';
@@ -87,7 +86,7 @@ const NUMERIC_RULES = {
 // COMPONENT
 // ============================================================
 
-const SettingsScreen = ({ navigation }) => {
+const SettingsScreen = ({ navigation: _navigation }) => {
   const {
     colors: themeColors,
     isDark,

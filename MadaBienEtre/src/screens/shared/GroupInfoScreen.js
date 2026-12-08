@@ -5,7 +5,7 @@
 // Membres : voir la liste, quitter le groupe.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator, Platform, ScrollView, StyleSheet, Switch, Text, TextInput,
+  ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TextInput,
   TouchableOpacity, View,
 } from 'react-native';
 
@@ -33,7 +33,7 @@ const GroupInfoScreen = ({ navigation, route }) => {
   const palette = useMemo(() => getChatPalette(themeColors, isDark), [themeColors, isDark]);
   const { token, user } = useAuth();
   const { subscribe, presence } = useMessenger();
-  const insets = useSafeAreaInsets();
+  const _insets = useSafeAreaInsets();
 
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);

@@ -85,7 +85,7 @@ const usePersistNavigation = (user, isAuthenticated, isLoading) => {
       if (root && root.isReady && root.isReady()) {
         try {
           root.resetRoot(saved);
-        } catch (e) {
+        } catch (_e) {
           // état invalide : on reste sur la page par défaut
         }
         doneRef.current = true;
@@ -120,7 +120,7 @@ const usePersistNavigation = (user, isAuthenticated, isLoading) => {
         if (state && current && current !== 'Auth') {
           saveNavState(user, state);
         }
-      } catch (e) {
+      } catch (_e) {
         // ignoré
       }
     };

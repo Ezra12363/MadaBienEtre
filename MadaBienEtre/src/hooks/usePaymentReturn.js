@@ -29,7 +29,7 @@ export default function usePaymentReturn(navigation) {
           url.searchParams.delete('payment_return');
           url.searchParams.delete('session_id');
           window.history.replaceState({}, '', url.pathname + (url.search || '') + url.hash);
-        } catch (e) {
+        } catch (_e) {
           /* ignore */
         }
         open(id);

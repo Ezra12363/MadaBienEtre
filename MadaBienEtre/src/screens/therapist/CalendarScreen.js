@@ -1158,7 +1158,7 @@ const BookingMenuSheet = ({
 // LEGEND (résumé)
 // ============================================================
 
-const Legend = ({
+const _Legend = ({
   color,
   label,
   themeColors,

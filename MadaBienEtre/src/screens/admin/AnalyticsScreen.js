@@ -23,7 +23,6 @@ import statsService from '../../services/statsService';
 import {
   BarChart,
   HBars,
-  StackedShare,
   formatAr,
   formatCount,
 } from '../../components/charts/SimpleCharts';
@@ -206,7 +205,7 @@ const AnalyticsScreen = () => {
   const txtSecondary = themeColors.textSecondary;
   const gridColor = themeColors.border || '#E0E0E0';
   const completion = Math.round(Number(stats?.completion_rate ?? o.bookings?.completion_rate ?? 0));
-  const periodLabel = (PERIODS.find((p) => p.id === period) || PERIODS[1]).label;
+  const _periodLabel = (PERIODS.find((p) => p.id === period) || PERIODS[1]).label;
 
   const monthly = o.monthly || [];
   const revenueData = monthly.map((m) => ({ label: m.label, values: { revenue: m.revenue } }));

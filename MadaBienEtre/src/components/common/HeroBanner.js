@@ -13,7 +13,7 @@
 //
 // Pour changer la photo : modifier src/constants/heroImages.js
 
-import React, { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import {
   View,
   Text,

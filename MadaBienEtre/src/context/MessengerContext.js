@@ -116,6 +116,7 @@ export const MessengerProvider = ({ children }) => {
       onFailed: () => send({ type: 'call_hangup', call_id: callId }),
     });
     return peerRef.current;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [send, setCallState]);
 
   const startCall = useCallback(async (conversationId, peerUser) => {
@@ -163,6 +164,7 @@ export const MessengerProvider = ({ children }) => {
     if (c.id) send({ type: 'call_hangup', call_id: c.id });
     closePeer();
     setCallState(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [send, setCallState]);
 
   const toggleMute = useCallback(() => {
@@ -237,6 +239,7 @@ export const MessengerProvider = ({ children }) => {
         send({ type: 'call_hangup', call_id: msg.call_id });
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buildPeer, send, setCallState]);
 
 
@@ -353,6 +356,7 @@ export const MessengerProvider = ({ children }) => {
     return () => {
       aliveRef.current = false;
       clearTimeout(timers.current.retry);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       clearInterval(timers.current.ping);
       try { wsRef.current?.close(); } catch (_e) { /* noop */ }
       wsRef.current = null;

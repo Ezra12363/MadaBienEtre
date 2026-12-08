@@ -43,7 +43,7 @@ import Header from '../../components/common/Header';
 // mba hanomezana toerana marina ny header.
 // ============================================================
 
-const ANDROID_STATUS_BAR_HEIGHT =
+const _ANDROID_STATUS_BAR_HEIGHT =
   Platform.OS === 'android'
     ? StatusBar.currentHeight || 24
     : 0;

@@ -2,7 +2,6 @@
 // Helpers d'affichage partagés par la liste des conversations et l'écran de
 // discussion (client ET thérapeute) : photos, heures, dates, lignes de liste.
 
-import { API_URL } from '../config/env';
 import { parseServerDate } from './wsUrl';
 import { normalizeMediaUrl } from './mediaUrl';
 import { showToast } from './toast';

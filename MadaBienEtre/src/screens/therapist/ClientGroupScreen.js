@@ -69,7 +69,6 @@ import {
   getPrice,
   getDisplayPrice,
   getDuration,
-  getDistance,
   getDistanceFromPosition,
   getAddress,
   getLatitude,
@@ -314,6 +313,7 @@ export default function ClientGroupScreen({
             longitude: therapistLocation.longitude,
           }
         : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [therapistLocation?.latitude, therapistLocation?.longitude]
   );
 

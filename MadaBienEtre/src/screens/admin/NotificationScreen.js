@@ -129,7 +129,7 @@ const parseData = (item) => {
   if (typeof d === 'string') {
     try {
       d = JSON.parse(d);
-    } catch (e) {
+    } catch (_e) {
       d = {};
     }
   }
@@ -242,7 +242,7 @@ const NotificationScreen = ({ navigation }) => {
       if (mountedRef.current && res?.success && res.data) {
         setEnabled(res.data.push_enabled !== false);
       }
-    } catch (e) {
+    } catch (_e) {
       // préférences illisibles : on garde « activé »
     }
   }, []);
@@ -325,7 +325,7 @@ const NotificationScreen = ({ navigation }) => {
           if (typeof d === 'string') {
             try {
               d = JSON.parse(d);
-            } catch (e) {
+            } catch (_e) {
               d = {};
             }
           }

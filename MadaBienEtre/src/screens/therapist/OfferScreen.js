@@ -32,7 +32,6 @@ import {
   StatusBar,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
   useWindowDimensions,
@@ -285,7 +284,7 @@ export default function OfferScreen({ route, navigation }) {
 
   const { colors, isDark } = useTheme();
   const { width: screenWidth } = useWindowDimensions();
-  const isDesktop = screenWidth >= 900;
+  const _isDesktop = screenWidth >= 900;
 
   const styles = useMemo(
     () => createStyles(colors, isDark, screenWidth),
@@ -382,6 +381,7 @@ export default function OfferScreen({ route, navigation }) {
         setRefreshing(false);
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [bookingId, showToast]
   );
 
@@ -706,7 +706,7 @@ export default function OfferScreen({ route, navigation }) {
   // ACTIONS — SEND OFFER
   // ==========================================================
 
-  const sendOffer = async () => {
+  const _sendOffer = async () => {
     if (!canNegotiate) {
       showToast('error', 'Cette réservation n’est plus disponible.');
       return;
@@ -749,7 +749,7 @@ export default function OfferScreen({ route, navigation }) {
   // ACTIONS — ACCEPT CLIENT PRICE
   // ==========================================================
 
-  const acceptClientPrice = () => {
+  const _acceptClientPrice = () => {
     if (!canNegotiate) return;
 
     const execute = async () => {

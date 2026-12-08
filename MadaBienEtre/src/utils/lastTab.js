@@ -17,7 +17,7 @@ const getStorage = () => {
     if (Platform.OS !== 'web') return null;
     if (typeof window === 'undefined') return null;
     return window.sessionStorage || null;
-  } catch (e) {
+  } catch (_e) {
     return null;
   }
 };
@@ -36,7 +36,7 @@ export const getLastTab = (scope, validNames = []) => {
     if (value && validNames.includes(value)) {
       return value;
     }
-  } catch (e) {
+  } catch (_e) {
     // ignoré
   }
 
@@ -50,7 +50,7 @@ export const saveLastTab = (scope, name) => {
 
   try {
     storage.setItem(PREFIX + scope, name);
-  } catch (e) {
+  } catch (_e) {
     // ignoré
   }
 };
@@ -64,7 +64,7 @@ export const clearLastTabs = () => {
     Object.keys(storage)
       .filter((key) => key.startsWith(PREFIX))
       .forEach((key) => storage.removeItem(key));
-  } catch (e) {
+  } catch (_e) {
     // ignoré
   }
 };
@@ -108,7 +108,7 @@ export const saveNavState = (user, rootState) => {
     if (json.length > MAX_SIZE) return;
 
     storage.setItem(NAV_KEY, json);
-  } catch (e) {
+  } catch (_e) {
     // ignoré (params non sérialisables, quota...)
   }
 };
@@ -125,7 +125,7 @@ export const loadNavState = (user) => {
     if (data?.user !== buildUserKey(user)) return undefined;
 
     return data.state;
-  } catch (e) {
+  } catch (_e) {
     return undefined;
   }
 };

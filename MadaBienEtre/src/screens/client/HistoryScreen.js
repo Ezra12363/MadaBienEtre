@@ -10,7 +10,6 @@ import {
 
 import {
   ActivityIndicator,
-  Animated,
   FlatList,
   Image,
   Modal,

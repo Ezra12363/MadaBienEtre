@@ -8,7 +8,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../context/ThemeContext';
-import { colors, spacing, typography } from '../../theme';
+import { spacing, typography } from '../../theme';
 import aiService from '../../services/aiService';
 import adminService from '../../services/adminService';
 import fraudService, { LEVEL_META } from '../../services/fraudService';
@@ -106,7 +106,7 @@ const AIFraudPanel = () => {
         });
         if (done.length === 0) setScanError("L'analyse n'a retourné aucun résultat.");
       }
-    } catch (e) {
+    } catch (_e) {
       setScanError('Impossible de charger les réservations à analyser.');
     }
     setScanning(false);

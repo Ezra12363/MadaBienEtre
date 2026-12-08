@@ -104,7 +104,7 @@ const AIRecommendationScreen = ({ navigation, route }) => {
     (therapist) => {
       try {
         openBookingWithTherapist(navigation, therapist);
-      } catch (e) {
+      } catch (_e) {
         Alert.alert('Réservation', "Impossible d'ouvrir la réservation pour le moment.");
       }
     },
