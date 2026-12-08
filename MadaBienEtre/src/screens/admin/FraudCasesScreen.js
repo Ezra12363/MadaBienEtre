@@ -361,7 +361,7 @@ const FraudCasesScreen = () => {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  list: { padding: spacing.md, paddingBottom: 80, maxWidth: 900, width: '100%', alignSelf: 'center' },
+  list: { padding: spacing.md, paddingBottom: 80, width: '100%', alignSelf: 'stretch' },
   threat: { borderWidth: 1.5, borderRadius: 14, padding: spacing.md, marginBottom: spacing.md },
   threatHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   threatTitle: { fontSize: 16 },

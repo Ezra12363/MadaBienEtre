@@ -420,7 +420,7 @@ const FraudCaseDetailScreen = ({ route }) => {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
-  content: { padding: spacing.md, paddingBottom: 90, maxWidth: 900, width: '100%', alignSelf: 'center' },
+  content: { padding: spacing.md, paddingBottom: 90, width: '100%', alignSelf: 'stretch' },
   hero: { borderWidth: 1.5, borderRadius: 14, padding: spacing.md, marginBottom: spacing.md },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
   bigScore: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
