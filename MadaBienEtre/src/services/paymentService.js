@@ -306,6 +306,11 @@ class PaymentService {
     return wrap(() => get('/wallet/admin/commissions', status && status !== 'all' ? { status } : {}));
   }
 
+  /** Compte de chaque thérapeute : payé / en attente / solde / retiré / commission */
+  adminTherapistAccounts() {
+    return wrap(() => get('/wallet/admin/therapists'));
+  }
+
   adminCommissionsDue() {
     return wrap(() => get('/wallet/admin/commissions/due'));
   }

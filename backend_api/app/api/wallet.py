@@ -276,6 +276,61 @@ async def admin_transactions(
     return [{**_t(r), "user_id": r.user_id, "user_name": names.get(r.user_id)} for r in rows]
 
 
+@router.get("/admin/therapists")
+async def admin_therapist_accounts(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin),
+):
+    """Compte de chaque thérapeute (vue admin) :
+
+      paid_by_clients      : total payé par les clients (paiements confirmés, brut)
+      pending_from_clients : en attente (paiements en cours + réservations pas encore payées)
+      available            : solde disponible (retirable)
+      withdrawn            : déjà retiré (retraits payés)
+      withdrawals_pending  : retraits demandés, pas encore payés
+      commission_paid      : frais de commission déjà payés
+      commission_pending   : frais de commission encore dus (dont `commission_in_review`
+                             = déjà déclarés par le thérapeute, en attente de validation)
+    """
+    therapists = db.query(User).filter(User.role == "THERAPIST").all()
+    rows: List[Dict[str, Any]] = []
+    for t in therapists:
+        try:
+            summary = ws.wallet_summary(db, t.id)
+            mb = ws.money_breakdown(db, t.id)
+        except Exception:  # un compte défectueux ne doit pas casser toute la liste
+            logger.exception("admin_therapist_accounts: thérapeute %s ignoré", t.id)
+            continue
+        total_comm = float(summary.get("total_commission") or 0)
+        pending_comm = float(summary.get("pending_commission") or 0)
+        rows.append({
+            "therapist_id": t.id,
+            "name": t.display_name,
+            "email": t.email,
+            "phone": t.phone,
+            "is_active": bool(t.is_active),
+            "paid_by_clients": float(mb.get("gross_total") or 0),
+            "net_total": float(mb.get("net_total") or 0),
+            "pending_from_clients": float(mb.get("pending_amount") or 0),
+            "pending_count": int(mb.get("pending_count") or 0) + int(mb.get("unpaid_bookings") or 0),
+            "available": float(summary.get("available") or 0),
+            "withdrawn": float(summary.get("withdrawals_paid") or 0),
+            "withdrawals_pending": float(summary.get("withdrawals_pending") or 0),
+            "commission_total": total_comm,
+            "commission_paid": max(round(total_comm - pending_comm, 2), 0.0),
+            "commission_pending": pending_comm,
+            "commission_in_review": float(summary.get("commission_in_review") or 0),
+        })
+    rows.sort(key=lambda r: (r["paid_by_clients"], r["available"]), reverse=True)
+    keys = (
+        "paid_by_clients", "pending_from_clients", "available", "withdrawn",
+        "withdrawals_pending", "commission_paid", "commission_pending",
+    )
+    totals = {k: round(sum(r[k] for r in rows), 2) for k in keys}
+    totals["count"] = len(rows)
+    return {"totals": totals, "therapists": rows}
+
+
 @router.get("/admin/withdrawals")
 async def admin_withdrawals(
     db: Session = Depends(get_db),

@@ -3,6 +3,7 @@
 // Admin — centre financier :
 //   Aperçu       : chiffres clés + graphiques (encaissements, commission, retraits, modes) ;
 //   Paiements    : tous les paiements clients, reçu CLIENT et reçu THÉRAPEUTE (PDF) ;
+//   Comptes      : compte de chaque thérapeute (payé / en attente / solde / retiré / commission) ;
 //   Retraits     : validation des demandes des thérapeutes (accepter → payer avec la
 //                  référence du transfert RÉEL → reçu PDF, ou refuser) ;
 //   Commissions  : commissions dues + paiements de commission à valider ;
@@ -93,6 +94,13 @@ const CM_METHOD_OPTIONS = [
   { id: 'bank_transfer', label: 'Virement' },
   { id: 'cash', label: 'Espèces' },
 ];
+const ACCOUNT_SORTS = [
+  { id: 'paid', label: 'Plus payé' },
+  { id: 'pending', label: 'Plus en attente' },
+  { id: 'balance', label: 'Plus gros solde' },
+  { id: 'comm', label: 'Commission due' },
+];
+
 const matchText = (q, ...parts) => {
   const s = String(q || '').trim().toLowerCase();
   return !s || parts.some((x) => String(x ?? '').toLowerCase().includes(s));
@@ -113,7 +121,7 @@ const PaymentsScreen = ({ navigation, route }) => {
   const routeTab = route?.params?.tab;
   const routeTs = route?.params?.ts;
   useEffect(() => {
-    if (routeTab && ['overview', 'payments', 'withdrawals', 'commissions', 'transactions'].includes(routeTab)) {
+    if (routeTab && ['overview', 'accounts', 'payments', 'withdrawals', 'commissions', 'transactions'].includes(routeTab)) {
       setTab(routeTab);
       setFilters(EMPTY_FILTERS);
     }
@@ -127,6 +135,8 @@ const PaymentsScreen = ({ navigation, route }) => {
   const [commissions, setCommissions] = useState([]);
   const [dues, setDues] = useState([]);
   const [transactions, setTransactions] = useState([]);
+  const [accounts, setAccounts] = useState({ totals: {}, therapists: [] });
+  const [accSort, setAccSort] = useState('paid');
   const [wFilter, setWFilter] = useState('pending');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -146,7 +156,7 @@ const PaymentsScreen = ({ navigation, route }) => {
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
-    const [a, b, c, d, e, f, g, h] = await Promise.all([
+    const [a, b, c, d, e, f, g, h, i] = await Promise.all([
       paymentService.adminSummary(),
       paymentService.adminStats(),
       paymentService.adminWalletStats(),
@@ -155,6 +165,7 @@ const PaymentsScreen = ({ navigation, route }) => {
       paymentService.adminCommissions(),
       paymentService.adminCommissionsDue(),
       paymentService.adminTransactions(),
+      paymentService.adminTherapistAccounts(),
     ]);
     if (!alive.current) return;
     if (a.success) setSummary(a.data);
@@ -165,6 +176,7 @@ const PaymentsScreen = ({ navigation, route }) => {
     if (f.success) setCommissions(f.data || []);
     if (g.success) setDues(g.data || []);
     if (h.success) setTransactions(h.data || []);
+    if (i && i.success) setAccounts(i.data || { totals: {}, therapists: [] });
     const firstErr = [a, b, c, d, e].find((r) => !r.success);
     setError(firstErr ? firstErr.error : null);
     setLoading(false);
@@ -239,6 +251,14 @@ const PaymentsScreen = ({ navigation, route }) => {
   const fTransactions = transactions.filter(
     (t) => inRange(t.created_at, filters.range) && matchText(filters.q, t.user_name, t.description, t.type, t.amount)
   );
+
+  const at = accounts.totals || {};
+  const fAccounts = (accounts.therapists || [])
+    .filter((a) => matchText(filters.q, a.name, a.email, a.phone))
+    .sort((x, y) => {
+      const key = { paid: 'paid_by_clients', pending: 'pending_from_clients', balance: 'available', comm: 'commission_pending' }[accSort] || 'paid_by_clients';
+      return (Number(y[key]) || 0) - (Number(x[key]) || 0);
+    });
 
   const chart =
     range === 'day'
@@ -335,6 +355,7 @@ const PaymentsScreen = ({ navigation, route }) => {
   const tabsNode = wide ? (
     <View style={[styles.tabsBar, card]}>
       <Tab id="overview" label="Aperçu" />
+      <Tab id="accounts" label="Comptes" />
       <Tab id="payments" label="Paiements" badge={pendingPayCount} />
       <Tab id="withdrawals" label="Retraits" badge={pendingW.length} />
       <Tab id="commissions" label="Commissions" badge={pendingC.length} />
@@ -343,6 +364,7 @@ const PaymentsScreen = ({ navigation, route }) => {
   ) : (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
       <Tab id="overview" label="Aperçu" />
+      <Tab id="accounts" label="Comptes" />
       <Tab id="payments" label="Paiements" badge={pendingPayCount} />
       <Tab id="withdrawals" label="Retraits" badge={pendingW.length} />
       <Tab id="commissions" label="Commissions" badge={pendingC.length} />
@@ -371,6 +393,13 @@ const PaymentsScreen = ({ navigation, route }) => {
     <View style={[styles.kpiCard, card]}>
       <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.kpiLabel, { color: theme.textSecondary }]} numberOfLines={1}>{label}</Text>
       <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.kpiValue, { color: color || theme.text }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+    </View>
+  );
+
+  const AccTile = ({ label, value, color }) => (
+    <View style={[styles.accTile, { backgroundColor: theme.background }]}>
+      <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.kpiLabel, { color: theme.textSecondary }]} numberOfLines={1}>{label}</Text>
+      <Text style={[{ fontFamily: typography.fontFamily.bold }, styles.accValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>{show(formatAr(value))}</Text>
     </View>
   );
 
@@ -760,6 +789,83 @@ const PaymentsScreen = ({ navigation, route }) => {
           </>
         ) : null}
 
+        {/* ============ COMPTES THÉRAPEUTES ============ */}
+        {tab === 'accounts' ? (
+          <>
+          <FilterBar value={filters} onChange={setFilters} showRange={false} placeholder="Thérapeute, e-mail, téléphone…" total={(accounts.therapists || []).length} shown={fAccounts.length} theme={theme} />
+          <View style={styles.kpiGrid}>
+            <Kpi label="Payé par les clients" value={show(formatAr(at.paid_by_clients))} color={PRIMARY} />
+            <Kpi label="En attente (clients)" value={show(formatAr(at.pending_from_clients))} color="#9A6A12" />
+            <Kpi label="Soldes disponibles" value={show(formatAr(at.available))} color="#2F6DB5" />
+            <Kpi label="Déjà retiré" value={show(formatAr(at.withdrawn))} color="#047857" />
+            <Kpi label="Commission payée" value={show(formatAr(at.commission_paid))} color={PRIMARY} />
+            <Kpi label="Commission en attente" value={show(formatAr(at.commission_pending))} color="#B45309" />
+          </View>
+          <View style={[styles.card, card]}>
+            <View style={styles.cardHead}>
+              <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.cardTitle, txt]}>Comptes des thérapeutes ({fAccounts.length})</Text>
+              <HideAmountsToggle color={PRIMARY} />
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingBottom: 10 }}>
+              {ACCOUNT_SORTS.map((o) => (
+                <TouchableOpacity
+                  key={o.id}
+                  onPress={() => setAccSort(o.id)}
+                  activeOpacity={0.8}
+                  style={[styles.sw, { backgroundColor: accSort === o.id ? PRIMARY : 'transparent', borderWidth: 1, borderColor: accSort === o.id ? PRIMARY : theme.border || '#E5E7EB' }]}
+                >
+                  <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.pillText, { color: accSort === o.id ? '#fff' : theme.textSecondary }]}>{o.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            {fAccounts.length === 0 ? <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.empty, sub]}>Aucun thérapeute pour ces critères.</Text> : null}
+            <View style={styles.grid}>
+              {fAccounts.map((a) => (
+                <View key={a.therapist_id} style={[styles.accCard, { width: cellW, borderColor: theme.border || '#E5E7EB' }]}>
+                  <View style={styles.rowTop}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[{ fontFamily: typography.fontFamily.bold }, styles.rowTitle, txt, { fontWeight: '700' }]} numberOfLines={1}>{a.name || `#${a.therapist_id}`}</Text>
+                      <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.rowSub, sub]} numberOfLines={1}>{[a.phone, a.email].filter(Boolean).join(' · ')}</Text>
+                    </View>
+                    <View style={[styles.pill, { backgroundColor: a.is_active ? '#DDF3E3' : '#E5E7EB' }]}>
+                      <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.pillText, { color: a.is_active ? '#166534' : '#4B5563' }]}>{a.is_active ? 'Actif' : 'Inactif'}</Text>
+                    </View>
+                  </View>
+
+                  <Text style={[{ fontFamily: typography.fontFamily.bold }, styles.accSection, sub]}>Paiements des clients</Text>
+                  <View style={styles.accTiles}>
+                    <AccTile label="Payé" value={a.paid_by_clients} color={PRIMARY} />
+                    <AccTile label={`En attente${a.pending_count ? ` (${a.pending_count})` : ''}`} value={a.pending_from_clients} color="#9A6A12" />
+                  </View>
+
+                  <Text style={[{ fontFamily: typography.fontFamily.bold }, styles.accSection, sub]}>Solde</Text>
+                  <View style={styles.accTiles}>
+                    <AccTile label="Disponible" value={a.available} color="#2F6DB5" />
+                    <AccTile label="Déjà retiré" value={a.withdrawn} color="#047857" />
+                  </View>
+                  {Number(a.withdrawals_pending) > 0 ? (
+                    <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.rowSub, { color: '#9A6A12', marginTop: 4 }]}>
+                      Retrait demandé, à payer : {show(formatAr(a.withdrawals_pending))}
+                    </Text>
+                  ) : null}
+
+                  <Text style={[{ fontFamily: typography.fontFamily.bold }, styles.accSection, sub]}>Frais de commission</Text>
+                  <View style={styles.accTiles}>
+                    <AccTile label="Payée" value={a.commission_paid} color={PRIMARY} />
+                    <AccTile label="En attente" value={a.commission_pending} color="#B45309" />
+                  </View>
+                  {Number(a.commission_in_review) > 0 ? (
+                    <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.rowSub, { color: '#9A6A12', marginTop: 4 }]}>
+                      dont à valider : {show(formatAr(a.commission_in_review))}
+                    </Text>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          </View>
+          </>
+        ) : null}
+
         {/* ============ JOURNAL ============ */}
         {tab === 'transactions' ? (
           <>
@@ -802,6 +908,11 @@ const styles = StyleSheet.create({
   badge: { backgroundColor: '#DC2626', borderRadius: 9, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   badgeText: { fontFamily: typography.fontFamily.regular, color: '#fff', fontSize: 11, fontWeight: '400' },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  accCard: { borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 14 },
+  accSection: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 12, marginBottom: 6 },
+  accTiles: { flexDirection: 'row', gap: 8 },
+  accTile: { flex: 1, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, gap: 2 },
+  accValue: { fontSize: 15, fontWeight: '700' },
   tabsBar: { flexDirection: 'row', borderWidth: 1, borderRadius: 14, padding: 4, gap: 4 },
   sectionTitle: { fontFamily: typography.fontFamily.bold, fontSize: 15, fontWeight: '700' },
   todoRowWrap: { flexDirection: 'row', gap: 12 },
