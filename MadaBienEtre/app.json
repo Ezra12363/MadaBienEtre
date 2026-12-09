@@ -5,7 +5,7 @@
     "scheme": "madabienetre",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/icon-zebutech.png",
     "userInterfaceStyle": "automatic",
     "assetBundlePatterns": [
       "**/*"
@@ -17,10 +17,9 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/adaptive-icon-zebutech.png",
+        "monochromeImage": "./assets/adaptive-icon-monochrome-zebutech.png",
+        "backgroundColor": "#FFFFFF"
       },
       "package": "com.mahefanirina11.MadaBienEtre",
       "permissions": [
@@ -54,12 +53,13 @@
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": true
+            "usesCleartextTraffic": true,
+            "buildArchs": ["arm64-v8a", "armeabi-v7a"]
           }
         }
       ],
       "expo-notifications",
-    "expo-apple-authentication"
+      "expo-apple-authentication"
     ]
   }
 }
