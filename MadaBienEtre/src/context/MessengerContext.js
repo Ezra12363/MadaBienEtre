@@ -4,7 +4,7 @@
 //   - total de messages non lus (badge)
 //   - évènements temps réel distribués aux écrans via subscribe()
 //   - présence (en ligne / dernière connexion) et « en train d'écrire »
-//   - appels vocaux (sonnerie, acceptation, WebRTC, minuteur)
+//   - appels vocaux et vidéo (sonnerie, acceptation, WebRTC, minuteur)
 // Reconnexion automatique (backoff) et au retour de l'application au premier plan.
 // ============================================================================
 import {
@@ -18,7 +18,7 @@ import CallModal from '../components/messenger/CallModal';
 import messengerService from '../services/messengerService';
 import notificationService from '../services/notificationService';
 import {
-  createCallPeer, getMicrophone, isCallSupported, startRingtone, stopRingtone,
+  createCallPeer, getLocalMedia, isCallSupported, startRingtone, stopRingtone,
 } from '../utils/webrtc';
 import { buildWsUrl, cleanToken } from '../utils/wsUrl';
 import { useAuth } from './AuthContext';
@@ -35,6 +35,7 @@ export const MessengerProvider = ({ children }) => {
   const [unreadTotal, setUnreadTotal] = useState(0);
   const [presence, setPresence] = useState({}); // userId -> { is_online, last_seen_at }
   const [call, setCall] = useState(null);
+  const [callStreams, setCallStreams] = useState({ local: null, remote: null }); // flux vidéo (appel vidéo)
 
   const wsRef = useRef(null);
   const listeners = useRef(new Set());
@@ -43,6 +44,7 @@ export const MessengerProvider = ({ children }) => {
   const aliveRef = useRef(false);
   const peerRef = useRef(null);
   const callRef = useRef(null);
+  const localMediaRef = useRef(null);            // flux local (micro + caméra), ouvert avant l'acceptation en appel vidéo sortant
   const iceRef = useRef([]);
   const activeConvRef = useRef(null);            // conversation actuellement ouverte à l'écran
   const mutedRef = useRef({ ids: new Set(), at: 0 });
@@ -92,6 +94,9 @@ export const MessengerProvider = ({ children }) => {
     stopRing();
     try { peerRef.current?.close(); } catch (_e) { /* noop */ }
     peerRef.current = null;
+    try { localMediaRef.current?.getTracks().forEach((t) => t.stop()); } catch (_e) { /* noop */ }
+    localMediaRef.current = null;
+    setCallStreams({ local: null, remote: null });
   };
 
   const startTimer = () => {
@@ -102,16 +107,25 @@ export const MessengerProvider = ({ children }) => {
     );
   };
 
-  const buildPeer = useCallback(async (callId) => {
-    const stream = await getMicrophone();
+  const buildPeer = useCallback(async (callId, video = false) => {
+    // Appel vidéo sortant : la caméra est déjà ouverte (aperçu pendant la sonnerie)
+    const stream = localMediaRef.current || await getLocalMedia({ video });
+    localMediaRef.current = stream;
+    setCallStreams((s) => ({ ...s, local: video ? stream : null }));
     peerRef.current = createCallPeer({
       iceServers: iceRef.current,
       localStream: stream,
+      video,
       onCandidate: (candidate) => send({ type: 'call_signal', call_id: callId, signal: 'candidate', data: candidate }),
+      onRemoteStream: (remote) => setCallStreams((s) => ({ ...s, remote })),
       onConnected: () => {
         setCallState((c) => (c ? { ...c, status: 'active', seconds: c.seconds || 0 } : c));
         stopRing();
         startTimer();
+        // si ma caméra était déjà coupée avant la connexion, on le dit à l'autre
+        if (video && callRef.current?.cameraOff) {
+          send({ type: 'call_signal', call_id: callId, signal: 'media', data: { camera: false } });
+        }
       },
       onFailed: () => send({ type: 'call_hangup', call_id: callId }),
     });
@@ -119,26 +133,43 @@ export const MessengerProvider = ({ children }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [send, setCallState]);
 
-  const startCall = useCallback(async (conversationId, peerUser) => {
+  // opts.video = true → appel vidéo
+  const startCall = useCallback(async (conversationId, peerUser, opts = {}) => {
+    const video = !!opts.video;
     if (callRef.current) return { ok: false, error: 'Vous êtes déjà en communication.' };
     if (!isCallSupported()) {
       return {
         ok: false,
         error: Platform.OS === 'web'
-          ? "Ce navigateur ne permet pas les appels vocaux."
-          : "Les appels vocaux nécessitent l'application complète (development build avec react-native-webrtc).",
+          ? `Ce navigateur ne permet pas les appels ${video ? 'vidéo' : 'vocaux'}.`
+          : `Les appels ${video ? 'vidéo' : 'vocaux'} nécessitent l'application complète (development build avec react-native-webrtc).`,
       };
     }
+    let stream;
     try {
-      const stream = await getMicrophone();
-      stream.getTracks().forEach((t) => t.stop()); // test de permission : le vrai flux est ouvert à l'acceptation
+      stream = await getLocalMedia({ video });
     } catch (_e) {
-      return { ok: false, error: "L'accès au microphone est refusé." };
+      return { ok: false, error: video ? "L'accès à la caméra ou au microphone est refusé." : "L'accès au microphone est refusé." };
     }
-    if (!send({ type: 'call_invite', conversation_id: conversationId })) {
+    if (video) {
+      // on garde la caméra ouverte : aperçu pendant la sonnerie, puis réutilisée pour l'appel
+      localMediaRef.current = stream;
+      setCallStreams({ local: stream, remote: null });
+    } else {
+      stream.getTracks().forEach((t) => t.stop()); // test de permission : le vrai flux est ouvert à l'acceptation
+    }
+    if (!send({ type: 'call_invite', conversation_id: conversationId, video })) {
+      if (video) {
+        stream.getTracks().forEach((t) => t.stop());
+        localMediaRef.current = null;
+        setCallStreams({ local: null, remote: null });
+      }
       return { ok: false, error: 'Connexion en cours, réessayez dans un instant.' };
     }
-    setCallState({ id: null, conversationId, peer: peerUser, direction: 'outgoing', status: 'ringing', seconds: 0, muted: false });
+    setCallState({
+      id: null, conversationId, peer: peerUser, direction: 'outgoing', status: 'ringing', seconds: 0,
+      muted: false, video, cameraOff: false, remoteCameraOff: false,
+    });
     if (Platform.OS === 'web') startRingtone();
     return { ok: true };
   }, [send, setCallState]);
@@ -148,14 +179,16 @@ export const MessengerProvider = ({ children }) => {
     if (!c || c.direction !== 'incoming') return;
     stopRing();
     try {
-      await buildPeer(c.id);
+      await buildPeer(c.id, !!c.video);
       setCallState((x) => (x ? { ...x, status: 'connecting' } : x));
       send({ type: 'call_accept', call_id: c.id });
     } catch (_e) {
       send({ type: 'call_decline', call_id: c.id });
-      setCallState({ ...c, status: 'ended', message: "Microphone indisponible" });
+      closePeer();
+      setCallState({ ...c, status: 'ended', message: c.video ? 'Caméra ou microphone indisponible' : 'Microphone indisponible' });
       setTimeout(() => setCallState(null), 1800);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buildPeer, send, setCallState]);
 
   const declineCall = useCallback(() => {
@@ -175,6 +208,17 @@ export const MessengerProvider = ({ children }) => {
     });
   }, [setCallState]);
 
+  const toggleCamera = useCallback(() => {
+    const c = callRef.current;
+    if (!c || !c.video) return;
+    const off = !c.cameraOff;
+    localMediaRef.current?.getVideoTracks().forEach((t) => { t.enabled = !off; });
+    if (c.id) send({ type: 'call_signal', call_id: c.id, signal: 'media', data: { camera: !off } });
+    setCallState({ ...c, cameraOff: off });
+  }, [send, setCallState]);
+
+  const switchCamera = useCallback(() => { peerRef.current?.switchCamera?.(); }, []);
+
   const handleCallEvent = useCallback(async (msg) => {
     if (msg.type === 'call_incoming') {
       if (callRef.current) {
@@ -185,6 +229,7 @@ export const MessengerProvider = ({ children }) => {
       setCallState({
         id: msg.call_id, conversationId: msg.conversation_id, peer: msg.caller,
         direction: 'incoming', status: 'ringing', seconds: 0, muted: false,
+        video: !!msg.video, cameraOff: false, remoteCameraOff: false,
       });
       if (Platform.OS === 'web') startRingtone();
       else Vibration.vibrate([0, 600, 900], true);
@@ -202,7 +247,7 @@ export const MessengerProvider = ({ children }) => {
         stopRing();
         setCallState({ ...c, id: msg.call_id, status: 'connecting' });
         try {
-          const peer = await buildPeer(msg.call_id);
+          const peer = await buildPeer(msg.call_id, !!c.video);
           const offer = await peer.createOffer();
           send({ type: 'call_signal', call_id: msg.call_id, signal: 'offer', data: offer });
         } catch (_e) {
@@ -234,6 +279,8 @@ export const MessengerProvider = ({ children }) => {
           await peer.acceptAnswer(msg.data);
         } else if (msg.signal === 'candidate') {
           await peer.addCandidate(msg.data);
+        } else if (msg.signal === 'media') {
+          setCallState((x) => (x ? { ...x, remoteCameraOff: msg.data?.camera === false } : x));
         }
       } catch (_e) {
         send({ type: 'call_hangup', call_id: msg.call_id });
@@ -411,13 +458,22 @@ export const MessengerProvider = ({ children }) => {
 
   const value = useMemo(() => ({
     connected, unreadTotal, presence, call, send, subscribe, refreshUnread,
-    startCall, acceptCall, declineCall, toggleMute, callSupported: isCallSupported(), setActiveConversation,
-  }), [connected, unreadTotal, presence, call, send, subscribe, refreshUnread, startCall, acceptCall, declineCall, toggleMute, setActiveConversation]);
+    startCall, acceptCall, declineCall, toggleMute, toggleCamera, switchCamera, callStreams,
+    callSupported: isCallSupported(), setActiveConversation,
+  }), [connected, unreadTotal, presence, call, send, subscribe, refreshUnread, startCall, acceptCall, declineCall, toggleMute, toggleCamera, switchCamera, callStreams, setActiveConversation]);
 
   return (
     <MessengerContext.Provider value={value}>
       {children}
-      <CallModal call={call} onAccept={acceptCall} onDecline={declineCall} onToggleMute={toggleMute} />
+      <CallModal
+        call={call}
+        streams={callStreams}
+        onAccept={acceptCall}
+        onDecline={declineCall}
+        onToggleMute={toggleMute}
+        onToggleCamera={toggleCamera}
+        onSwitchCamera={switchCamera}
+      />
     </MessengerContext.Provider>
   );
 };
@@ -425,7 +481,8 @@ export const MessengerProvider = ({ children }) => {
 const NOOP = {
   connected: false, unreadTotal: 0, presence: {}, call: null, send: () => false,
   subscribe: () => () => {}, refreshUnread: () => {}, startCall: async () => ({ ok: false }),
-  acceptCall: () => {}, declineCall: () => {}, toggleMute: () => {}, callSupported: false, setActiveConversation: () => {},
+  acceptCall: () => {}, declineCall: () => {}, toggleMute: () => {}, toggleCamera: () => {}, switchCamera: () => {},
+  callStreams: { local: null, remote: null }, callSupported: false, setActiveConversation: () => {},
 };
 
 export const useMessenger = () => useContext(MessengerContext) || NOOP;

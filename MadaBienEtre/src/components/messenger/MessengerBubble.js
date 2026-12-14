@@ -39,10 +39,11 @@ const MessengerBubble = ({
   }
   if (msg.message_type === 'call') {
     const missed = /manqué|refusé/i.test(msg.content);
+    const isVideoCall = /vidéo/i.test(msg.content);
     return (
       <View style={styles.center}>
         <View style={[styles.pillRow, { backgroundColor: palette.pillBg }]}>
-          <Ionicons name={missed ? 'call-outline' : 'call'} size={13} color={missed ? palette.danger : palette.pillText} />
+          <Ionicons name={isVideoCall ? (missed ? 'videocam-outline' : 'videocam') : (missed ? 'call-outline' : 'call')} size={13} color={missed ? palette.danger : palette.pillText} />
           <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.pillTxt, { color: missed ? palette.danger : palette.pillText }]}>{msg.content}</Text>
         </View>
       </View>

@@ -1,5 +1,5 @@
 // src/utils/webrtc.js
-// Appels vocaux : WebRTC pair-à-pair. Web = API du navigateur ; Android/iOS =
+// Appels vocaux ET vidéo : WebRTC pair-à-pair. Web = API du navigateur ; Android/iOS =
 // `react-native-webrtc` (module natif : nécessite un development build,
 // pas Expo Go). Sans module, isCallSupported() renvoie false (pas de crash).
 import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
@@ -37,6 +37,13 @@ const getRTC = () => {
   return nativeRTC;
 };
 
+// Composant natif d'affichage vidéo (react-native-webrtc) ; null sur le web.
+export const getRTCView = () => {
+  if (Platform.OS === 'web') return null;
+  const RTC = getRTC();
+  return (RTC && RTC.RTCView) || null;
+};
+
 export const isCallSupported = () => {
   const RTC = getRTC();
   return Boolean(RTC && RTC.RTCPeerConnection && RTC.mediaDevices?.getUserMedia);
@@ -48,15 +55,36 @@ const ensureAndroidMic = async () => {
   if (res !== PermissionsAndroid.RESULTS.GRANTED) throw new Error('permission');
 };
 
-export const getMicrophone = async () => {
+const ensureAndroidCamera = async () => {
+  if (Platform.OS !== 'android') return;
+  const res = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
+  if (res !== PermissionsAndroid.RESULTS.GRANTED) throw new Error('permission');
+};
+
+const VIDEO_CONSTRAINTS = {
+  facingMode: 'user',
+  width: { ideal: 640 },
+  height: { ideal: 480 },
+  frameRate: { ideal: 24, max: 30 },
+};
+
+/** Micro seul (appel vocal) ou micro + caméra (appel vidéo). */
+export const getLocalMedia = async ({ video = false } = {}) => {
   const RTC = getRTC();
   if (!RTC || !RTC.mediaDevices?.getUserMedia) throw new Error('unsupported');
   await ensureAndroidMic();
+  if (video) await ensureAndroidCamera();
   return RTC.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    video: false,
+    video: video ? VIDEO_CONSTRAINTS : false,
   });
 };
+
+// Compatibilité : ancien nom (appel vocal)
+export const getMicrophone = () => getLocalMedia({ video: false });
+
+/** Flux -> valeur pour <RTCView streamURL> (natif). */
+export const streamUrl = (stream) => (stream && stream.toURL ? stream.toURL() : null);
 
 /* ---------------------------- sonnerie (web) ------------------------------ */
 // Sur Android/iOS la sonnerie est une vibration (voir MessengerContext).
@@ -93,10 +121,12 @@ export const stopRingtone = () => {
 };
 
 /**
- * Crée une connexion audio.
- * handlers : { onCandidate(c), onConnected(), onFailed() }
+ * Crée une connexion audio (et vidéo si `video`).
+ * handlers : { onCandidate(c), onConnected(), onFailed(), onRemoteStream(stream) }
  */
-export const createCallPeer = ({ iceServers, localStream, onCandidate, onConnected, onFailed }) => {
+export const createCallPeer = ({
+  iceServers, localStream, video = false, onCandidate, onConnected, onFailed, onRemoteStream,
+}) => {
   const RTC = getRTC();
   const pc = new RTC.RTCPeerConnection({ iceServers: iceServers || [] });
   let connectedFired = false;
@@ -115,12 +145,22 @@ export const createCallPeer = ({ iceServers, localStream, onCandidate, onConnect
   pc.onicecandidate = (e) => {
     if (e.candidate) onCandidate?.(e.candidate.toJSON ? e.candidate.toJSON() : e.candidate);
   };
+  let remoteStream = null;
   pc.ontrack = (e) => {
+    let stream = e.streams?.[0];
+    if (!stream && Platform.OS === 'web' && e.track && typeof MediaStream !== 'undefined') {
+      remoteStream = remoteStream || new MediaStream();
+      remoteStream.addTrack(e.track);
+      stream = remoteStream;
+    }
+    if (!stream) return;
+    // Appel vidéo : l'image ET le son distants sont joués par la vue vidéo.
+    if (video) {
+      onRemoteStream?.(stream);
+      return;
+    }
     // Android / iOS : react-native-webrtc joue l'audio distant tout seul.
     if (Platform.OS !== 'web') return;
-    let stream = e.streams?.[0];
-    if (!stream && e.track && typeof MediaStream !== 'undefined') stream = new MediaStream([e.track]);
-    if (!stream) return;
     if (!audioEl) {
       audioEl = document.createElement('audio');
       audioEl.autoplay = true;
@@ -159,7 +199,7 @@ export const createCallPeer = ({ iceServers, localStream, onCandidate, onConnect
 
   return {
     async createOffer() {
-      const offer = await pc.createOffer({ offerToReceiveAudio: true });
+      const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: video });
       await pc.setLocalDescription(offer);
       return { type: offer.type, sdp: offer.sdp };
     },
@@ -183,8 +223,34 @@ export const createCallPeer = ({ iceServers, localStream, onCandidate, onConnect
         await pc.addIceCandidate(new RTC.RTCIceCandidate(candidate));
       } catch (_e) { /* ignoré */ }
     },
+    localStream,
     setMuted(muted) {
       localStream.getAudioTracks().forEach((t) => { t.enabled = !muted; });
+    },
+    setCameraOff(off) {
+      localStream.getVideoTracks().forEach((t) => { t.enabled = !off; });
+    },
+    // Caméra avant <-> arrière
+    async switchCamera() {
+      const track = localStream.getVideoTracks()[0];
+      if (!track) return;
+      if (Platform.OS !== 'web') {
+        track._switchCamera?.();
+        return;
+      }
+      try {
+        const facing = track.getSettings?.().facingMode === 'environment' ? 'user' : 'environment';
+        const fresh = await navigator.mediaDevices.getUserMedia({ video: { ...VIDEO_CONSTRAINTS, facingMode: facing } });
+        const next = fresh.getVideoTracks()[0];
+        const sender = pc.getSenders().find((s) => s.track && s.track.kind === 'video');
+        if (sender && next) {
+          next.enabled = track.enabled;
+          await sender.replaceTrack(next);
+          localStream.removeTrack(track);
+          track.stop();
+          localStream.addTrack(next);
+        }
+      } catch (_e) { /* pas de 2e caméra */ }
     },
     close() {
       clearTimeout(disconnectTimer);

@@ -1,5 +1,5 @@
 // src/screens/shared/CallHistoryScreen.js
-// Historique des appels vocaux : sens, durée, manqués. Toucher = ouvrir la conversation.
+// Historique des appels vocaux et vidéo : sens, durée, manqués. Toucher = ouvrir la conversation.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
@@ -52,7 +52,8 @@ const CallHistoryScreen = ({ navigation }) => {
                 <Text style={{ fontFamily: typography.fontFamily.bold, color: c.missed ? palette.danger : palette.text, fontWeight: '700' }} numberOfLines={1}>{getDisplayName(c.peer)}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <Ionicons name={c.direction === 'outgoing' ? 'arrow-up' : 'arrow-down'} size={12} color={c.missed ? palette.danger : palette.textSecondary} />
-                  <Text style={{ fontFamily: typography.fontFamily.regular, color: palette.textSecondary, fontSize: 12 }}>{c.direction === 'outgoing' ? 'Sortant' : c.missed ? 'Manqué' : 'Entrant'} · {label(c)}</Text>
+                  {c.is_video ? <Ionicons name="videocam" size={12} color={c.missed ? palette.danger : palette.textSecondary} /> : null}
+                  <Text style={{ fontFamily: typography.fontFamily.regular, color: palette.textSecondary, fontSize: 12 }}>{c.direction === 'outgoing' ? 'Sortant' : c.missed ? 'Manqué' : 'Entrant'}{c.is_video ? ' · Vidéo' : ''} · {label(c)}</Text>
                 </View>
               </View>
               <Text style={{ fontFamily: typography.fontFamily.regular, color: palette.textSecondary, fontSize: 12 }}>{formatListTime(c.created_at)}</Text>

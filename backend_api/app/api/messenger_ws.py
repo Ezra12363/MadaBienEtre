@@ -10,7 +10,7 @@
 #   {type:"read",      conversation_id, up_to_id?}      (vu)
 #   {type:"send", conversation_id, kind:"text|sticker|location", text?, sticker_id?,
 #                 latitude?, longitude?, address?, client_id?, reply_to_id?, allow_reply?}
-#   {type:"call_invite", conversation_id}
+#   {type:"call_invite", conversation_id, video?: bool}
 #   {type:"call_accept"|"call_decline"|"call_hangup", call_id}
 #   {type:"call_signal", call_id, kind:"offer|answer|candidate", data}
 #
@@ -110,7 +110,7 @@ async def _handle(user_id: int, ws: WebSocket, data: dict) -> None:
             await ws.send_json({"type": "ack", "client_id": client_id, "message": msg})
 
         elif kind == "call_invite":
-            await calls.invite(db, user, conv_id)
+            await calls.invite(db, user, conv_id, video=bool(data.get("video")))
 
         elif kind == "call_accept":
             await calls.accept(db, user, int(data.get("call_id") or 0))
@@ -164,6 +164,7 @@ async def websocket_messenger(websocket: WebSocket, token: Optional[str] = Query
                     "type": "call_incoming", "call_id": pending["id"],
                     "conversation_id": pending["conversation_id"],
                     "caller": svc.user_brief(caller), "ice_servers": calls.ice_servers(),
+                    "video": bool(pending.get("video")),
                 })
             finally:
                 db2.close()

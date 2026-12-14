@@ -71,6 +71,9 @@ def schema_is_outdated(conn=None) -> bool:
             return True
         if "booking_id" not in {c["name"] for c in insp.get_columns("messenger_conversations")}:
             return True
+        # appels vidéo : colonne messenger_calls.is_video
+        if "messenger_calls" in tables and "is_video" not in {c["name"] for c in insp.get_columns("messenger_calls")}:
+            return True
         # ancienne table de messages parallèle (v1) encore présente
         return "messenger_messages" in tables
     finally:
@@ -190,6 +193,9 @@ def upgrade_schema(conn) -> None:
     # 4) tables annexes (réactions, « supprimer pour moi », appels, blocages...) si absentes
     for table in MESSENGER_TABLES:
         table.create(conn, checkfirst=True)
+    # 4 bis) appels vidéo : colonne is_video sur une table messenger_calls déjà existante
+    if "is_video" not in _cols(conn, "messenger_calls"):
+        conn.execute(text("ALTER TABLE messenger_calls ADD COLUMN IF NOT EXISTS is_video BOOLEAN NOT NULL DEFAULT false"))
     for old_id, user_id, emoji, created_at in old_reactions:
         if old_id in id_map:
             conn.execute(text("INSERT INTO messenger_reactions (message_id, user_id, emoji, created_at) "

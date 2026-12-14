@@ -67,9 +67,10 @@ export default ({ config }) => {
       optionalPlugin("expo-audio", {
         microphonePermission: "Mada Bien-être utilise le microphone pour vos messages vocaux et appels.",
       }),
-      // 📞 Appels vocaux WebRTC (development build requis)
+      // 📞 Appels vocaux et vidéo WebRTC (development build requis)
       optionalPlugin("@config-plugins/react-native-webrtc", {
-        microphonePermission: "Mada Bien-être utilise le microphone pour vos appels vocaux.",
+        cameraPermission: "Mada Bien-être utilise la caméra pour vos appels vidéo.",
+        microphonePermission: "Mada Bien-être utilise le microphone pour vos appels vocaux et vidéo.",
       }),
       // ✅ Stripe : formulaire de carte intégré (CardField) sur Android / iOS
       // ⚠️ Doit être un tableau AVEC un objet d'options (la forme "chaîne seule" fait planter le plugin :
@@ -100,4 +101,4 @@ export default ({ config }) => {
       },
     },
   };
-};
+};

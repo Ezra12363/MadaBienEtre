@@ -1,7 +1,7 @@
 # app/services/messenger_calls.py
 # ============================================================================
-# Appels vocaux Client ↔ Thérapeute : SIGNALISATION uniquement (l'audio passe
-# en WebRTC pair-à-pair, jamais par ce serveur).
+# Appels vocaux ET vidéo Client ↔ Thérapeute : SIGNALISATION uniquement (l'audio
+# et la vidéo passent en WebRTC pair-à-pair, jamais par ce serveur).
 #
 #   caller  ── call_invite ──►  serveur ── call_incoming (+ push) ──► callee
 #   callee  ── call_accept ──►  serveur ── call_state=accepted ──► les deux
@@ -60,7 +60,7 @@ def _fmt_duration(seconds: int) -> str:
     return f"{seconds // 60}:{seconds % 60:02d}"
 
 
-async def invite(db: Session, caller: User, conversation_id: int) -> Dict[str, Any]:
+async def invite(db: Session, caller: User, conversation_id: int, video: bool = False) -> Dict[str, Any]:
     conv, _member = svc.require_member(db, conversation_id, caller)
     if conv.type not in perm.PAIR_TYPES:
         raise HTTPException(422, "Les appels ne sont possibles que dans une conversation privée.")
@@ -73,7 +73,7 @@ async def invite(db: Session, caller: User, conversation_id: int) -> Dict[str, A
     if caller.id in _busy:
         raise HTTPException(409, "Vous êtes déjà en communication.")
 
-    call = MessengerCall(conversation_id=conv.id, caller_id=caller.id, callee_id=callee.id, status="ringing")
+    call = MessengerCall(conversation_id=conv.id, caller_id=caller.id, callee_id=callee.id, status="ringing", is_video=video)
     db.add(call)
     db.commit()
     db.refresh(call)
@@ -83,13 +83,13 @@ async def invite(db: Session, caller: User, conversation_id: int) -> Dict[str, A
         call.ended_at = datetime.utcnow()
         call.end_reason = "busy"
         db.commit()
-        await _post_call_message(db, conv, call, caller, "Appel manqué (occupé)")
+        await _post_call_message(db, conv, call, caller, "Appel vidéo manqué (occupé)" if video else "Appel manqué (occupé)")
         await hub.send_to_user(caller.id, {"type": "call_state", "call_id": call.id, "status": "busy",
-                                           "conversation_id": conv.id})
+                                           "conversation_id": conv.id, "video": video})
         return {"call_id": call.id, "status": "busy"}
 
     state = {"id": call.id, "conversation_id": conv.id, "caller_id": caller.id, "callee_id": callee.id,
-             "status": "ringing", "task": None}
+             "status": "ringing", "task": None, "video": video}
     _active[call.id] = state
     _busy[caller.id] = call.id
     _busy[callee.id] = call.id
@@ -97,14 +97,14 @@ async def invite(db: Session, caller: User, conversation_id: int) -> Dict[str, A
 
     incoming = {
         "type": "call_incoming", "call_id": call.id, "conversation_id": conv.id,
-        "caller": svc.user_brief(caller), "ice_servers": ice_servers(),
+        "caller": svc.user_brief(caller), "ice_servers": ice_servers(), "video": video,
     }
     delivered = await hub.send_to_user(callee.id, incoming)
     if not delivered:
         try:
             from .push_notifications import push_service
             asyncio.create_task(push_service.send_to_user(
-                callee.id, "Appel vocal", f"{caller.display_name} vous appelle",
+                callee.id, "Appel vidéo" if video else "Appel vocal", f"{caller.display_name} vous appelle",
                 {"type": "messenger_call", "call_id": call.id, "conversation_id": conv.id},
                 channel_id="calls",
             ))
@@ -112,7 +112,7 @@ async def invite(db: Session, caller: User, conversation_id: int) -> Dict[str, A
             logger.warning("Push d'appel impossible", exc_info=True)
 
     await hub.send_to_user(caller.id, {"type": "call_state", "call_id": call.id, "status": "ringing",
-                                       "conversation_id": conv.id, "ice_servers": ice_servers()})
+                                       "conversation_id": conv.id, "ice_servers": ice_servers(), "video": video})
     return {"call_id": call.id, "status": "ringing"}
 
 
@@ -129,7 +129,8 @@ async def accept(db: Session, user: User, call_id: int) -> None:
         call.answered_at = datetime.utcnow()
         db.commit()
     payload = {"type": "call_state", "call_id": call_id, "status": "accepted",
-               "conversation_id": state["conversation_id"], "ice_servers": ice_servers()}
+               "conversation_id": state["conversation_id"], "ice_servers": ice_servers(),
+               "video": bool(state.get("video"))}
     await hub.send_to_users([state["caller_id"], state["callee_id"]], payload)
 
 
@@ -158,7 +159,7 @@ async def relay_signal(user: User, call_id: int, signal: str, data: Any) -> None
     state = _active.get(call_id)
     if state is None or state["status"] != "accepted" or user.id not in (state["caller_id"], state["callee_id"]):
         return
-    if signal not in ("offer", "answer", "candidate"):
+    if signal not in ("offer", "answer", "candidate", "media"):   # "media" : caméra activée / coupée
         return
     await hub.send_to_user(_other(state, user.id), {
         "type": "call_signal", "call_id": call_id, "signal": signal, "data": data, "from": user.id,
@@ -220,20 +221,20 @@ async def finish(call_id: int, status: str, reason: str) -> None:
         conv = db.query(MessengerConversation).filter_by(id=call.conversation_id).first()
         caller = db.query(User).filter_by(id=call.caller_id).first()
         if conv is not None and caller is not None:
+            kind = "vidéo" if call.is_video else "vocal"
             if status == "ended" and call.duration_seconds >= 0 and call.answered_at is not None:
-                text = f"Appel vocal · {_fmt_duration(call.duration_seconds)}"
+                text = f"Appel {kind} · {_fmt_duration(call.duration_seconds)}"
             elif status == "declined":
-                text = "Appel refusé"
-            elif status == "cancelled":
-                text = "Appel manqué"
+                text = "Appel vidéo refusé" if call.is_video else "Appel refusé"
             else:
-                text = "Appel manqué"
+                text = "Appel vidéo manqué" if call.is_video else "Appel manqué"
             await _post_call_message(db, conv, call, caller, text)
 
         await hub.send_to_users(
             [state["caller_id"], state["callee_id"]],
             {"type": "call_state", "call_id": call_id, "status": status, "reason": reason,
-             "duration_seconds": call.duration_seconds, "conversation_id": state["conversation_id"]},
+             "duration_seconds": call.duration_seconds, "conversation_id": state["conversation_id"],
+             "video": bool(call.is_video)},
         )
     except Exception:  # noqa: BLE001
         db.rollback()
@@ -269,6 +270,7 @@ def list_calls(db: Session, user: User, limit: int = 50) -> List[Dict[str, Any]]
             "status": r.status,
             "missed": (not outgoing) and r.status in ("missed", "cancelled", "busy"),
             "duration_seconds": r.duration_seconds or 0,
+            "is_video": bool(r.is_video),
             "peer": svc.peer_brief(peer, seen),
             "created_at": svc._iso(r.created_at),  # noqa: SLF001
         })

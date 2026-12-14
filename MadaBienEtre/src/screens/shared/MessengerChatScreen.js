@@ -515,8 +515,8 @@ const MessengerChatScreen = ({ navigation, route }) => {
     return a;
   };
 
-  const callPeer = async () => {
-    const r = await startCall(conversationId, peer);
+  const callPeer = async (video = false) => {
+    const r = await startCall(conversationId, peer, { video: video === true });
     if (!r.ok) toast(r.error);
   };
 
@@ -578,7 +578,8 @@ const MessengerChatScreen = ({ navigation, route }) => {
           statusText={error ? '' : subtitle}
           statusColor={statusColor}
           bookingId={bookingId}
-          onCall={detail?.can_call ? callPeer : undefined}
+          onCall={detail?.can_call ? () => callPeer(false) : undefined}
+          onVideo={detail?.can_call ? () => callPeer(true) : undefined}
           onMenu={() => setMenuOpen(true)}
         />
 

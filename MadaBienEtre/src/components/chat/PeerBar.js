@@ -10,7 +10,7 @@ import { typography } from '../../theme';
 import ChatAvatar from './ChatAvatar';
 import { CHAT_MAX_WIDTH, useChatSidePadding } from './chatTheme';
 
-const PeerBar = ({ palette, name, photo, statusText, statusColor, bookingId, onMenu, onCall }) => {
+const PeerBar = ({ palette, name, photo, statusText, statusColor, bookingId, onMenu, onCall, onVideo }) => {
   const side = useChatSidePadding();
   return (
   <View
@@ -44,6 +44,18 @@ const PeerBar = ({ palette, name, photo, statusText, statusColor, bookingId, onM
           hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         >
           <Ionicons name="call" size={20} color={palette.primary} />
+        </TouchableOpacity>
+      )}
+
+      {!!onVideo && (
+        <TouchableOpacity
+          onPress={onVideo}
+          style={[styles.menu, { backgroundColor: palette.primarySoft }]}
+          accessibilityRole="button"
+          accessibilityLabel="Appel vidéo"
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+        >
+          <Ionicons name="videocam" size={20} color={palette.primary} />
         </TouchableOpacity>
       )}
 

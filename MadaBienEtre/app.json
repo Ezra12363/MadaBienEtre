@@ -28,6 +28,7 @@
         "INTERNET",
         "POST_NOTIFICATIONS",
         "RECORD_AUDIO",
+        "CAMERA",
         "MODIFY_AUDIO_SETTINGS"
       ],
       "googleServicesFile": "./google-services.json"

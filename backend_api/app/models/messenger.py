@@ -153,6 +153,8 @@ class MessengerCall(Base):
     ended_at = Column(DateTime, nullable=True)
     duration_seconds = Column(Integer, nullable=False, default=0)
     end_reason = Column(String(30), nullable=True)
+    # True = appel vidéo (audio + caméra), False = appel vocal
+    is_video = Column(Boolean, nullable=False, default=False, server_default="false")
 
     caller = relationship("User", foreign_keys=[caller_id], lazy="joined")
     callee = relationship("User", foreign_keys=[callee_id], lazy="joined")
