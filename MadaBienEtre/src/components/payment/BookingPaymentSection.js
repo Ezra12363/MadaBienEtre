@@ -21,7 +21,11 @@ import PaymentStatusBadge from './PaymentStatusBadge';
 import { formatAr, formatDateTime, isPayableBooking, stateOf, useBookingPayment } from './paymentUtils';
 import { typography } from '../../theme';
 
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+// Nouvelle architecture (Fabric) : LayoutAnimation est actif d'office et
+// setLayoutAnimationEnabledExperimental est un no-op qui affiche un WARN.
+// On ne l'active donc que sur l'ancienne architecture.
+const IS_FABRIC = !!(typeof global !== 'undefined' && global.nativeFabricUIManager);
+if (Platform.OS === 'android' && !IS_FABRIC && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 

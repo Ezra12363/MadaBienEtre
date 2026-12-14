@@ -1116,6 +1116,19 @@ class NotificationService {
       return null;
     }
 
+    // ✅ Expo Go sur Android : le push distant n'y est plus supporté (pas de FCM
+    // dans Expo Go). Ce n'est pas une erreur : on saute proprement, sans WARN.
+    try {
+      const Constants = require('expo-constants').default;
+      const inExpoGo =
+        Constants?.executionEnvironment === 'storeClient' || Constants?.appOwnership === 'expo';
+      if (Platform.OS === 'android' && inExpoGo) {
+        this._pushUnavailable = true;
+        console.log('ℹ️ [Push] Expo Go : push distant indisponible (utilisez un build APK pour tester le push).');
+        return null;
+      }
+    } catch (_e) { /* expo-constants absent */ }
+
     try {
 
       let projectId;
@@ -1151,10 +1164,12 @@ class NotificationService {
 
       if (fcmMissing) {
         this._pushUnavailable = true;
-        console.warn(
-          '⚠️ [Push] Firebase (FCM) non configuré — push distant désactivé. ' +
-            'Ajoutez google-services.json et "android.googleServicesFile" dans app.json, ' +
-            'puis refaites un build (le push ne marche pas dans Expo Go).'
+        // Info (pas un WARN) : le code est correct, c'est le BUILD installé qui a
+        // été fait sans google-services.json. Refaire un build (eas build) règle le cas.
+        console.log(
+          'ℹ️ [Push] Ce build n\'inclut pas Firebase (FCM) — push distant désactivé. ' +
+            'Vérifiez google-services.json + "android.googleServicesFile" dans app.json, ' +
+            'puis refaites un build (eas build). Inutile dans Expo Go.'
         );
       } else {
         console.warn('⚠️ [Push] Impossible d\'obtenir le token push :', message);

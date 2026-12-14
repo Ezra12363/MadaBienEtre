@@ -8,7 +8,7 @@ const extra =
   Constants?.manifest?.extra ||
   {};
 
-const DEFAULT_API_URL = 'http://10.255.202.30:8000';
+const DEFAULT_API_URL = 'http://10.132.10.30:8000';
 
 const rawApiUrl =
   extra.apiUrl ||
