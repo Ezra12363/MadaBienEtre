@@ -211,11 +211,15 @@ def suggest_price_with_acceptance(
     user_id: Optional[int] = None,
     booking_id: Optional[int] = None,
     log: bool = True,
+    proposer_role: str = "CLIENT",
 ) -> Dict[str, Any]:
     """Prix conseillé + probabilité d'acceptation (du prix saisi, sinon du prix conseillé).
 
+    `proposer_role` : qui propose le prix (CLIENT par défaut, ou THERAPIST) — détermine le sens du ratio.
+
     Réponse : {suggested_price, acceptance_probability, model_version, …}
     """
+    from ...ai.acceptance_model import concession_ratio
     from .prediction import acceptance_from_ratio  # import tardif (évite le cycle)
 
     massage_type = _find_massage_type(db, massage_type_name, massage_type_id)
@@ -226,7 +230,7 @@ def suggest_price_with_acceptance(
     feats = result["features"]
     reference = result["suggested_price"]
     price_for_acceptance = float(proposed_price) if proposed_price else reference
-    ratio = price_for_acceptance / reference if reference > 0 else 1.0
+    ratio = concession_ratio(price_for_acceptance, reference, proposer_role) if reference > 0 else 1.0
     prob, acc_version, acc_source = acceptance_from_ratio(
         massage_type_name or getattr(massage_type, "name", None),
         getattr(getattr(massage_type, "category", None), "value", getattr(massage_type, "category", None)),

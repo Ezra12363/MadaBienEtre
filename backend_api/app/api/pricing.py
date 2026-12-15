@@ -184,6 +184,7 @@ async def suggest_price(
             scheduled_at=scheduled_at,
             proposed_price=proposed_price,
             user_id=current_user.id,
+            proposer_role="THERAPIST" if role == "THERAPIST" else "CLIENT",
         )
     except Exception as exc:
         logger.exception("Erreur lors de la suggestion de prix.")

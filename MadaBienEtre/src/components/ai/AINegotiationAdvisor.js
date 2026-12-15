@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { colors, spacing, typography } from '../../theme';
 import { AICard, AIButton, AIError } from './AIPrimitives';
-import { formatAr, formatPercent } from './aiHelpers';
+import { formatAr, formatPercent, formatProbability } from './aiHelpers';
 
 const clamp01 = (n) => Math.max(0, Math.min(1, n));
 
@@ -224,7 +224,7 @@ const AINegotiationAdvisor = ({ ai, currentPrice, inputPrice, onUsePrice, style 
           ) : level ? (
             <>
               <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.probaValue, { color: level.color }]}>
-                {Math.round(acceptance.probability)} %
+                {formatProbability(acceptance.probability)}
               </Text>
               <View style={[styles.probaTrack, { backgroundColor: tc.border }]}>
                 <View

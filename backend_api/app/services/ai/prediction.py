@@ -13,6 +13,7 @@ from ...ai.pricing_rules import (
     estimate_demand,
     round_to_step,
 )
+from ...ai.acceptance_model import concession_ratio
 from ...ai.recommender import haversine_km as calculate_distance
 from ..mg_time import mg_now, to_mg
 from . import model_registry
@@ -80,9 +81,13 @@ def _coords(obj, *pairs):
         lat, lon = getattr(obj, lat_name, None), getattr(obj, lon_name, None)
         if lat is not None and lon is not None:
             try:
-                return float(lat), float(lon)
+                lat, lon = float(lat), float(lon)
             except (TypeError, ValueError):
                 continue
+            # Coordonnées absurdes (hors du globe) ou « 0, 0 » = position non renseignée.
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
+                continue
+            return lat, lon
     return None
 
 
@@ -402,7 +407,11 @@ async def predict_acceptance_for_booking(
     )
     reference = core["suggested_price"]
     feats = core["features"]
-    ratio = proposed_price / reference if reference > 0 else 1.0
+    # Sens du ratio : celui qui PROPOSE le prix est l'utilisateur qui interroge.
+    #  - client     : ratio = prix proposé / prix de référence  (plus haut = plus généreux pour le thérapeute)
+    #  - thérapeute : ratio = prix de référence / prix proposé  (plus bas = plus avantageux pour le client)
+    proposer_role = "THERAPIST" if str(_enum_value(getattr(viewer, "role", "")) or "").upper() == "THERAPIST" else "CLIENT"
+    ratio = concession_ratio(proposed_price, reference, proposer_role) if reference > 0 else 1.0
 
     category = _enum_value(getattr(massage_type, "category", None))
     prob, version, source = acceptance_from_ratio(
@@ -425,7 +434,8 @@ async def predict_acceptance_for_booking(
         predicted_price=proposed_price, recommended_price=recommended, acceptance_probability=prob,
         confidence_score=None,
         features={**feats, "price_ratio": round(ratio, 4), "proposed_price": proposed_price},
-        factors={"reference_price": reference, "other_party_offer": reference_price, "source": source},
+        factors={"reference_price": reference, "other_party_offer": reference_price, "source": source,
+                 "proposer_role": proposer_role},
         model_version=version, model_used=source,
     )
     return {
@@ -433,6 +443,7 @@ async def predict_acceptance_for_booking(
         "proposed_price": proposed_price,
         "reference_price": reference,
         "price_ratio": round(ratio, 4),
+        "proposer_role": proposer_role,
         "acceptance_probability": prob,
         "recommended_price": recommended,
         "model_version": version,

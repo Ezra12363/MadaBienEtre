@@ -38,6 +38,22 @@ ACCEPTANCE_MODEL_VERSION = "logreg-v1"
 ACCEPTANCE_MODEL_FILE = "acceptance_logistic_v1.joblib"
 
 RANDOM_SEED = 42
+
+# Plage de distance du jeu d'entraînement (data/dataset_reservations_simule.csv : 0,3 – 15 km).
+# Au-delà, la régression logistique extrapole (−0,10 × distance) et renvoie 0 % ; le modèle de
+# prix, lui, reste « plat ». On borne donc la distance fournie aux modèles.
+MAX_MODEL_DISTANCE_KM = 15.0
+
+
+def clamp_distance(distance) -> float:
+    """Distance (km) ramenée dans la plage connue des modèles ; valeur invalide -> 0."""
+    try:
+        d = float(distance)
+    except (TypeError, ValueError):
+        return 0.0
+    if d != d or d < 0:  # NaN ou négatif
+        return 0.0
+    return min(d, MAX_MODEL_DISTANCE_KM)
 TEST_SIZE = 0.20
 CV_FOLDS = 3
 GB_PARAMS = {"n_estimators": 400, "learning_rate": 0.05, "max_depth": 3}
@@ -143,35 +159,83 @@ def load_dataset(path: Path = DATASET_PATH):
     return df
 
 
-def simulate_acceptance(df, seed: int = RANDOM_SEED):
-    """Construit le jeu d'acceptation (mémoire §8.4.2).
+# Paliers de concession appliqués au prix réel de chaque réservation du dataset
+# (prix proposé = prix du dataset × palier) : de -30 % à +30 %.
+CONCESSION_STEPS = (0.70, 0.80, 0.90, 1.00, 1.10, 1.20, 1.30)
 
-    Le jeu ne contient pas de colonne « accepté » : les libellés sont simulés
-    (graine 42). Pour chaque réservation, un ratio de concession (prix proposé /
-    prix de référence) est tiré d'une loi normale N(0,95 ; 0,2) bornée à [0,5 ; 1,5] ;
-    l'acceptation est ensuite tirée (Bernoulli) selon une probabilité logistique qui
-    dépend du ratio, de la distance, de la demande, de la durée, de l'heure et du type
-    de massage. Taux d'acceptation obtenu : ~47,7 % (classes équilibrées).
+# Modèle de prix « léger » utilisé seulement pour obtenir le prix de référence de chaque ligne.
+_REFERENCE_GB_PARAMS = {"n_estimators": 150, "learning_rate": 0.1, "max_depth": 3}
+
+
+def reference_prices(df, seed: int = RANDOM_SEED, folds: int = 5):
+    """Prix de référence (« prix juste ») de chaque réservation du dataset.
+
+    Prédiction hors-échantillon (validation croisée) du modèle de prix entraîné sur le dataset :
+    c'est exactement ce que fait l'application (`suggest_price_core`), mais sans que le modèle
+    ait vu le prix de la ligne qu'il prédit.
+    """
+    import numpy as np
+    from sklearn.model_selection import KFold, cross_val_predict
+
+    pipe = _price_pipeline(random_state=seed, **_REFERENCE_GB_PARAMS)
+    pred = cross_val_predict(
+        pipe, df[PRICE_FEATURES], df["price"].astype(float),
+        cv=KFold(n_splits=folds, shuffle=True, random_state=seed),
+    )
+    return np.clip(np.asarray(pred, dtype=float), 1000.0, None)
+
+
+def simulate_acceptance(df, seed: int = RANDOM_SEED):
+    """Construit le jeu d'acceptation À PARTIR DU DATASET (`dataset_reservations_simule.csv`).
+
+    Le dataset ne contient pas de colonne « accepté » : seul le ratio est calculé à partir des
+    données, les libellés restent simulés (graine 42).
+
+    * Contexte (type, durée, distance, heure, demande) : tel quel dans le dataset.
+    * Prix de référence : prédiction hors-échantillon du modèle de prix sur le dataset.
+    * Ratio de départ de chaque réservation = `price` (réel, du dataset) / prix de référence.
+    * Chaque réservation est déclinée en plusieurs propositions : prix proposé = `price` ×
+      palier (CONCESSION_STEPS, de 0,70 à 1,30), donc ratio = ratio de départ × palier.
+    * Acceptation tirée (Bernoulli) selon une probabilité logistique qui dépend du ratio,
+      de la distance, de la demande, de la durée, de l'heure et du type de massage.
+
+    La colonne `_row` identifie la réservation d'origine (pour séparer entraînement / test
+    par réservation et éviter qu'une même ligne soit des deux côtés).
     À remplacer par les offres réellement négociées dès que l'historique le permet.
     """
     import numpy as np
+    import pandas as pd
 
     rng = np.random.default_rng(seed)
     n = len(df)
-    types = sorted(df["type"].unique())
+    base = df.reset_index(drop=True)
+    types = sorted(base["type"].unique())
     type_effect = dict(zip(types, rng.normal(0.0, 0.15, len(types))))
-    out = df.copy()
-    ratio = np.clip(rng.normal(0.95, 0.2, n), 0.5, 1.5)
+
+    if "price" in base.columns:
+        base_ratio = base["price"].to_numpy(dtype=float) / reference_prices(base, seed=seed)
+        steps = CONCESSION_STEPS
+    else:  # dataset sans prix : ancien tirage aléatoire
+        base_ratio = np.clip(rng.normal(0.95, 0.2, n), 0.5, 1.5)
+        steps = (1.0,)
+
+    parts = []
+    for step in steps:
+        part = base.copy()
+        part["price_ratio"] = np.clip(base_ratio * step, 0.5, 1.5)
+        part["_row"] = np.arange(n)
+        parts.append(part)
+    out = pd.concat(parts, ignore_index=True)
+
     logit = (
-        7.0 * (ratio - 0.95)
+        7.0 * (out["price_ratio"].to_numpy() - 0.95)
         - 1.0 * (out["demand"].to_numpy() - 0.5)
         - 0.05 * (out["distance"].to_numpy() - 4.5)
         + 0.004 * (out["duration"].to_numpy() - 75)
         - 0.005 * (out["hour"].to_numpy() - 14)
         + out["type"].map(type_effect).to_numpy()
     )
-    out["price_ratio"] = ratio
-    out["accepted"] = (rng.random(n) < 1.0 / (1.0 + np.exp(-logit))).astype(int)
+    out["accepted"] = (rng.random(len(out)) < 1.0 / (1.0 + np.exp(-logit))).astype(int)
     return out
 
 
@@ -342,16 +406,18 @@ def train_acceptance_model(df=None, full_report: bool = True, n_jobs: int = -1) 
     from sklearn.metrics import (
         accuracy_score, confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score,
     )
-    from sklearn.model_selection import train_test_split
+    from sklearn.model_selection import GroupShuffleSplit
     from sklearn.pipeline import Pipeline
     from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
     df = load_dataset() if df is None else df
     data = simulate_acceptance(df)
     X, y = data[ACCEPT_FEATURES], data["accepted"]
-    X_tr, X_te, y_tr, y_te = train_test_split(
-        X, y, test_size=TEST_SIZE, random_state=RANDOM_SEED, stratify=y
-    )
+    # Séparation PAR RÉSERVATION : les propositions d'une même ligne du dataset restent du même côté.
+    splitter = GroupShuffleSplit(n_splits=1, test_size=TEST_SIZE, random_state=RANDOM_SEED)
+    tr_idx, te_idx = next(splitter.split(X, y, groups=data["_row"]))
+    X_tr, X_te = X.iloc[tr_idx], X.iloc[te_idx]
+    y_tr, y_te = y.iloc[tr_idx], y.iloc[te_idx]
 
     def _eval(pipe) -> Dict[str, float]:
         pipe.fit(X_tr, y_tr)
@@ -403,6 +469,10 @@ def train_acceptance_model(df=None, full_report: bool = True, n_jobs: int = -1) 
         "trained_at": datetime.utcnow().isoformat(timespec="seconds"),
         "sklearn_version": sklearn.__version__,
         "seed": RANDOM_SEED,
+        "training_source": DATASET_PATH.name,
+        "n_reservations": int(len(df)),
+        "n_training_rows": int(len(data)),
+        "labels": "simulated",
     }
     return {"pipeline": pipeline, "meta": meta, "report": report}
 
@@ -459,7 +529,7 @@ class PriceModel(_LoadedModel):
             [{
                 "type": type_name,
                 "duration": float(duration),
-                "distance": float(distance),
+                "distance": clamp_distance(distance),
                 "hour": int(hour),
                 "day": int(day),
                 "experience": float(experience),
@@ -484,7 +554,7 @@ class AcceptanceModel(_LoadedModel):
         row = pd.DataFrame(
             [{
                 "price_ratio": float(price_ratio),
-                "distance": float(distance),
+                "distance": clamp_distance(distance),
                 "hour": int(hour),
                 "duration": float(duration),
                 "demand": float(demand),

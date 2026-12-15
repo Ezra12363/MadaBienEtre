@@ -30,6 +30,15 @@ export const toPercentNumber = (value) => {
   return Math.max(0, Math.min(100, n));
 };
 
+/** Probabilité 0..100 -> « 37 % » ; « < 1 % » si très faible mais non nulle (jamais un « 0 % » trompeur). */
+export const formatProbability = (percent) => {
+  const n = Number(percent);
+  if (!Number.isFinite(n)) return '—';
+  if (n > 0 && n < 1) return '< 1 %';
+  if (n < 100 && n > 99) return '> 99 %';
+  return `${Math.round(n)} %`;
+};
+
 /** Lit le premier champ numérique disponible parmi `keys`. */
 export const pickNumber = (obj, keys) => {
   if (!obj) return null;

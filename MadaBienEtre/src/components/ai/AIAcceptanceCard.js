@@ -8,7 +8,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { colors, spacing, typography } from '../../theme';
 import aiService from '../../services/aiService';
 import { AICard, AIButton, AIField, AIError } from './AIPrimitives';
-import { toPositiveInt, toPercentNumber } from './aiHelpers';
+import { toPositiveInt, toPercentNumber, formatProbability } from './aiHelpers';
 
 const levelOf = (p) => {
   if (p >= 70) return { label: 'Forte chance d\'acceptation', color: colors.success, icon: '👍' };
@@ -79,7 +79,7 @@ const AIAcceptanceCard = ({ defaultBookingId = '', defaultPrice = '' }) => {
       {level && (
         <View style={[styles.result, { borderColor: level.color + '55', backgroundColor: level.color + '10' }]}>
           <Text style={[{ fontFamily: typography.fontFamily.regular }, styles.percent, { color: level.color }]}>
-            {level.icon} {Math.round(probability)} %
+            {level.icon} {formatProbability(probability)}
           </Text>
           <View style={[styles.track, { backgroundColor: tc.border }]}>
             <View style={[styles.fill, { width: `${probability}%`, backgroundColor: level.color }]} />
