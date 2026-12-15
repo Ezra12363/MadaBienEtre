@@ -1,8 +1,14 @@
 """Recommandation de masseurs : 11 tests (Tableau 51)."""
+
 import pytest
 
 from app.ai.recommender import (
-    WEIGHTS, Candidate, haversine_km, rank_candidates, smoothed_rating, suggest_when_empty,
+    WEIGHTS,
+    Candidate,
+    haversine_km,
+    rank_candidates,
+    smoothed_rating,
+    suggest_when_empty,
 )
 
 
@@ -12,8 +18,14 @@ def cand(i, d=2.0, price=40000, rating=4.5, n=20, exp=5, avail=0, offers=None):
 
 def test_weights_sum_to_one():
     assert sum(WEIGHTS.values()) == pytest.approx(1.0)
-    assert WEIGHTS == {"distance": .25, "price": .20, "availability": .20,
-                       "rating": .20, "experience": .10, "massage_type": .05}
+    assert WEIGHTS == {
+        "distance": 0.25,
+        "price": 0.20,
+        "availability": 0.20,
+        "rating": 0.20,
+        "experience": 0.10,
+        "massage_type": 0.05,
+    }
 
 
 def test_haversine_zero():
@@ -26,8 +38,15 @@ def test_haversine_antananarivo_fianarantsoa():
 
 
 def test_filter_by_budget_and_distance():
-    cs = [cand(1, d=2, price=40000), cand(2, d=2, price=60000), cand(3, d=12, price=40000)]
-    ids = [s.candidate.therapist_id for s in rank_candidates(cs, budget=50000, max_distance_km=10)]
+    cs = [
+        cand(1, d=2, price=40000),
+        cand(2, d=2, price=60000),
+        cand(3, d=12, price=40000),
+    ]
+    ids = [
+        s.candidate.therapist_id
+        for s in rank_candidates(cs, budget=50000, max_distance_km=10)
+    ]
     assert ids == [1]
 
 
@@ -36,7 +55,9 @@ def test_closest_first_on_equal_criteria():
     # mêmes critères hors distance : distances égales -> départage par identifiant
     assert [s.candidate.therapist_id for s in rank_candidates([b, a])] == [1, 2]
     near, far = cand(3, d=1.0), cand(4, d=3.0)
-    assert rank_candidates([far, near], max_distance_km=10)[0].candidate.therapist_id == 3
+    assert (
+        rank_candidates([far, near], max_distance_km=10)[0].candidate.therapist_id == 3
+    )
 
 
 def test_unavailable_therapist_is_demoted():
@@ -71,7 +92,9 @@ def test_empty_list_and_suggestion():
 def test_score_bounds():
     best = cand(1, d=0, price=1, rating=5, n=1000, exp=10, avail=0, offers=True)
     worst = cand(2, d=10, price=50000, rating=0, n=0, exp=0, avail=None, offers=False)
-    for s in rank_candidates([best, worst], budget=50000, max_distance_km=10, type_requested=True):
+    for s in rank_candidates(
+        [best, worst], budget=50000, max_distance_km=10, type_requested=True
+    ):
         assert 0.0 <= s.score <= 1.0
 
 

@@ -1,4 +1,5 @@
 """Négociation : 9 tests (Tableau 51)."""
+
 import pytest
 
 from app.rules import negotiation as n

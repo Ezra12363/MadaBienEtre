@@ -13,6 +13,7 @@ La messagerie complète CONTINUE le chat existant :
     messages (et réactions) sont COPIÉS dans `chat_messages`, puis cette table
     parallèle est supprimée.
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -66,4 +67,6 @@ def downgrade() -> None:
         op.drop_constraint(fk, "chat_messages", type_="foreignkey")
     for name, _t, _kw in reversed(NEW_COLUMNS):
         op.drop_column("chat_messages", name)
-    op.alter_column("chat_messages", "booking_id", existing_type=sa.Integer(), nullable=False)
+    op.alter_column(
+        "chat_messages", "booking_id", existing_type=sa.Integer(), nullable=False
+    )

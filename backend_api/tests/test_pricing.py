@@ -1,5 +1,6 @@
 """Tarification : 5 tests (Tableau 51)."""
-from app.ai.pricing_rules import commission_split, rule_based_price, round_to_step
+
+from app.ai.pricing_rules import commission_split, round_to_step, rule_based_price
 
 
 def test_price_grows_with_duration():

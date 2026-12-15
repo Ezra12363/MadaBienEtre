@@ -141,6 +141,8 @@ pandas>=2.1
 # Tests
 pytest>=8.0
 
+#test du code 
+pip install ruff
 
 # ❗ ZAVA-DEHIBE IREO IZAO ILANA AMPIDIRINA AO AMIN'NY .env
 # Cloudinary:

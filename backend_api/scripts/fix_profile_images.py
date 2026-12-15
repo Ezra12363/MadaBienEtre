@@ -15,6 +15,7 @@ Usage (depuis backend/) :
     python scripts/fix_profile_images.py            # simulation (n'écrit rien)
     python scripts/fix_profile_images.py --apply    # applique
 """
+
 import argparse
 import re
 import sys
@@ -63,8 +64,10 @@ def main() -> None:
                 u.profile_image = target
         if args.apply:
             db.commit()
-        print(f"\n{fixed} corrigé(s), {cleared} mis à NULL "
-              f"({'APPLIQUÉ' if args.apply else 'simulation : relancez avec --apply'})")
+        print(
+            f"\n{fixed} corrigé(s), {cleared} mis à NULL "
+            f"({'APPLIQUÉ' if args.apply else 'simulation : relancez avec --apply'})"
+        )
     finally:
         db.close()
 
