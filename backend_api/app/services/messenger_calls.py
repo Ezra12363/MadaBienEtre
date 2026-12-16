@@ -52,6 +52,11 @@ def ice_servers() -> List[Dict[str, Any]]:
     return servers
 
 
+def _in_group_call(user_id: int) -> bool:   # ✏️ NOUVEAU
+    from . import messenger_group_calls as group_calls   # import tardif (évite l'import circulaire)
+    return group_calls.is_in_group_call(user_id)
+
+
 def _other(call_state: Dict[str, Any], uid: int) -> int:
     return call_state["callee_id"] if uid == call_state["caller_id"] else call_state["caller_id"]
 
@@ -70,7 +75,7 @@ async def invite(db: Session, caller: User, conversation_id: int, video: bool = 
     ok, why = perm.can_call(db, caller, callee)
     if not ok:
         raise HTTPException(403, why)
-    if caller.id in _busy:
+    if caller.id in _busy or _in_group_call(caller.id):   # ✏️ MODIFIÉ : aussi pendant un appel de groupe
         raise HTTPException(409, "Vous êtes déjà en communication.")
 
     call = MessengerCall(conversation_id=conv.id, caller_id=caller.id, callee_id=callee.id, status="ringing", is_video=video)
@@ -78,7 +83,7 @@ async def invite(db: Session, caller: User, conversation_id: int, video: bool = 
     db.commit()
     db.refresh(call)
 
-    if callee.id in _busy:
+    if callee.id in _busy or _in_group_call(callee.id):   # ✏️ MODIFIÉ : occupé aussi s'il est dans un appel de groupe
         call.status = "busy"
         call.ended_at = datetime.utcnow()
         call.end_reason = "busy"

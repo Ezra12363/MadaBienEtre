@@ -105,6 +105,8 @@ const messengerService = {
   deleteGroup: (id) => unwrap(del(`/messenger/groups/${id}`), 'Suppression impossible'),
 
   calls: () => unwrap(get('/messenger/calls'), 'Chargement impossible'),
+  // ✏️ NOUVEAU : appel de groupe en cours dans une conversation
+  groupCallStatus: (id) => unwrap(get(`/messenger/conversations/${id}/group-call`), 'Chargement impossible'),
 
   adminReports: (status = 'open') => unwrap(get('/messenger/admin/reports', { status }), 'Chargement impossible'),
   adminReviewReport: (id, status) => unwrap(put(`/messenger/admin/reports/${id}`, { status }), 'Action impossible'),

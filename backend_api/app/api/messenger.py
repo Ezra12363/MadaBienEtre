@@ -24,6 +24,7 @@ from ..core.dependencies import get_current_admin, get_current_user, get_user_fr
 from ..models.messenger import MessengerConversation, MessengerMember, MessengerMessage, MessengerReport
 from ..models.user import User
 from ..services import messenger_calls as calls
+from ..services import messenger_group_calls as group_calls   # ✏️ NOUVEAU
 from ..services import messenger_groups as groups
 from ..services import messenger_permissions as perm
 from ..services import messenger_service as svc
@@ -492,6 +493,13 @@ async def delete_group(conversation_id: int, me: User = Depends(get_current_user
 @router.get("/calls")
 def call_history(limit: int = Query(50, ge=1, le=200), me: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return calls.list_calls(db, me, limit)
+
+
+# ✏️ NOUVEAU : état de l'appel de groupe d'une conversation (bandeau « Appel en cours · Rejoindre »)
+@router.get("/conversations/{conversation_id}/group-call")
+def group_call_status(conversation_id: int, me: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    svc.require_member(db, conversation_id, me)
+    return group_calls.room_info(conversation_id)
 
 
 @router.get("/calls/ice-config")

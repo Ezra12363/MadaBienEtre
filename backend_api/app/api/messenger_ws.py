@@ -13,11 +13,16 @@
 #   {type:"call_invite", conversation_id, video?: bool}
 #   {type:"call_accept"|"call_decline"|"call_hangup", call_id}
 #   {type:"call_signal", call_id, kind:"offer|answer|candidate", data}
+#   ✏️ NOUVEAU — appels de GROUPE (voir services/messenger_group_calls.py)
+#   {type:"gcall_start", conversation_id, video?: bool}
+#   {type:"gcall_join"|"gcall_leave", conversation_id}
+#   {type:"gcall_signal", conversation_id, to?: user_id, signal:"offer|answer|candidate|media", data}
 #
 # Serveur -> client
 #   ready, pong, ack, error, message_new, message_updated, message_deleted, reaction,
 #   receipt, typing, presence, conversation_updated, conversation_removed,
 #   call_incoming, call_state, call_signal
+#   ✏️ gcall_incoming, gcall_joined, gcall_peer_joined, gcall_peer_left, gcall_signal, gcall_room, gcall_ended
 #
 # ⚠️ L'identité vient TOUJOURS du token, jamais du JSON reçu.
 # ============================================================================
@@ -33,6 +38,7 @@ from ..core.dependencies import get_user_from_websocket
 from ..core.messenger_schema import ensure_messenger_schema
 from ..models.user import User
 from ..services import messenger_calls as calls
+from ..services import messenger_group_calls as group_calls   # ✏️ NOUVEAU
 from ..services import messenger_service as svc
 from ..services.messenger_hub import hub
 
@@ -123,6 +129,23 @@ async def _handle(user_id: int, ws: WebSocket, data: dict) -> None:
 
         elif kind == "call_signal":
             await calls.relay_signal(user, int(data.get("call_id") or 0), str(data.get("signal") or ""), data.get("data"))
+
+        # ✏️ NOUVEAU : appels de groupe
+        elif kind == "gcall_start":
+            await group_calls.start(db, user, conv_id, video=bool(data.get("video")))
+
+        elif kind == "gcall_join":
+            await group_calls.join(db, user, conv_id)
+
+        elif kind == "gcall_leave":
+            await group_calls.leave(user.id, conv_id, "hangup")
+
+        elif kind == "gcall_signal":
+            to = data.get("to")
+            await group_calls.relay_signal(
+                user, conv_id, int(to) if to not in (None, "") else None,
+                str(data.get("signal") or ""), data.get("data"),
+            )
     except HTTPException as exc:
         await ws.send_json({"type": "error", "ref": kind, "code": exc.status_code, "detail": exc.detail,
                             "client_id": data.get("client_id"), "conversation_id": data.get("conversation_id")})
@@ -169,6 +192,10 @@ async def websocket_messenger(websocket: WebSocket, token: Optional[str] = Query
             finally:
                 db2.close()
 
+        # ✏️ NOUVEAU : appels de groupe en cours (app ouverte via la notification push)
+        for incoming in group_calls.pending_incoming(user_id):
+            await websocket.send_json(incoming)
+
         if first:
             db3 = SessionLocal()
             try:
@@ -193,3 +220,4 @@ async def websocket_messenger(websocket: WebSocket, token: Optional[str] = Query
             if last:
                 await _broadcast_presence(user_id, False)
                 asyncio.create_task(calls.on_user_disconnected(user_id))
+                asyncio.create_task(group_calls.on_user_disconnected(user_id))   # ✏️ NOUVEAU

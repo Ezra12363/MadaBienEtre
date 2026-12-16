@@ -264,3 +264,141 @@ export const createCallPeer = ({
     },
   };
 };
+
+
+/* ============================================================================
+ * ✏️ NOUVEAU — Appel de GROUPE (maillage « mesh »)
+ * Une connexion RTCPeerConnection PAR autre participant, toutes partageant le MÊME
+ * flux local (micro + caméra). Contrairement à createCallPeer(), fermer un pair ne
+ * coupe PAS le micro / la caméra locaux (ils servent aux autres pairs) : c'est
+ * closeLocalMedia() qui les libère à la fin de l'appel.
+ * handlers : { onCandidate(c), onFailed(), onRemoteStream(stream) }
+ * ========================================================================== */
+export const createMeshPeer = ({
+  iceServers, localStream, video = false, onCandidate, onFailed, onRemoteStream, onConnected,
+}) => {
+  const RTC = getRTC();
+  const pc = new RTC.RTCPeerConnection({ iceServers: iceServers || [] });
+  let remoteReady = false;
+  let disconnectTimer = null;
+  let connectedFired = false;
+  const pending = [];
+  let audioEl = null;
+  let remoteStream = null;
+
+  localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
+
+  pc.onicecandidate = (e) => {
+    if (e.candidate) onCandidate?.(e.candidate.toJSON ? e.candidate.toJSON() : e.candidate);
+  };
+
+  pc.ontrack = (e) => {
+    let stream = e.streams?.[0];
+    if (!stream && Platform.OS === 'web' && e.track && typeof MediaStream !== 'undefined') {
+      remoteStream = remoteStream || new MediaStream();
+      remoteStream.addTrack(e.track);
+      stream = remoteStream;
+    }
+    if (!stream) return;
+    onRemoteStream?.(stream);
+    // Appel vocal sur le web : on joue le son nous-mêmes (en vidéo, <video> le joue).
+    // Android / iOS : react-native-webrtc joue l'audio distant tout seul.
+    if (!video && Platform.OS === 'web') {
+      if (!audioEl) {
+        audioEl = document.createElement('audio');
+        audioEl.autoplay = true;
+        audioEl.setAttribute('playsinline', 'true');
+        document.body.appendChild(audioEl);
+      }
+      audioEl.srcObject = stream;
+      audioEl.play?.().catch(() => {});
+    }
+  };
+
+  const onState = (st) => {
+    if (st === 'connected' || st === 'completed') {
+      clearTimeout(disconnectTimer);
+      if (!connectedFired) { connectedFired = true; onConnected?.(); }
+    } else if (st === 'disconnected') {
+      clearTimeout(disconnectTimer);
+      disconnectTimer = setTimeout(() => onFailed?.(), 8000);
+    } else if (st === 'failed') {
+      clearTimeout(disconnectTimer);
+      onFailed?.();
+    }
+  };
+  pc.onconnectionstatechange = () => onState(pc.connectionState);
+  pc.oniceconnectionstatechange = () => onState(pc.iceConnectionState);
+
+  const flush = async () => {
+    remoteReady = true;
+    while (pending.length) {
+      try { await pc.addIceCandidate(new RTC.RTCIceCandidate(pending.shift())); } catch (_e) { /* périmé */ }
+    }
+  };
+
+  return {
+    async createOffer() {
+      const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: video });
+      await pc.setLocalDescription(offer);
+      return { type: offer.type, sdp: offer.sdp };
+    },
+    async acceptOffer(offer) {
+      await pc.setRemoteDescription(new RTC.RTCSessionDescription(offer));
+      await flush();
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      return { type: answer.type, sdp: answer.sdp };
+    },
+    async acceptAnswer(answer) {
+      await pc.setRemoteDescription(new RTC.RTCSessionDescription(answer));
+      await flush();
+    },
+    async addCandidate(candidate) {
+      if (!remoteReady) { pending.push(candidate); return; }
+      try { await pc.addIceCandidate(new RTC.RTCIceCandidate(candidate)); } catch (_e) { /* ignoré */ }
+    },
+    // Caméra avant <-> arrière : on remplace la piste envoyée à CE pair (voir MessengerContext pour la boucle)
+    replaceVideoTrack(track) {
+      const sender = pc.getSenders().find((x) => x.track && x.track.kind === 'video');
+      if (sender && track) sender.replaceTrack(track).catch(() => {});
+    },
+    close() {
+      clearTimeout(disconnectTimer);
+      try { pc.close(); } catch (_e) { /* noop */ }
+      if (audioEl) {
+        audioEl.srcObject = null;
+        audioEl.remove?.();
+        audioEl = null;
+      }
+    },
+  };
+};
+
+/** Change de caméra (avant/arrière) sur le flux local ; retourne la nouvelle piste (web) ou null (natif : même piste). */
+export const flipLocalCamera = async (localStream) => {
+  const track = localStream?.getVideoTracks?.()[0];
+  if (!track) return null;
+  if (Platform.OS !== 'web') {
+    track._switchCamera?.();
+    return null;
+  }
+  try {
+    const facing = track.getSettings?.().facingMode === 'environment' ? 'user' : 'environment';
+    const fresh = await navigator.mediaDevices.getUserMedia({ video: { ...VIDEO_CONSTRAINTS, facingMode: facing } });
+    const next = fresh.getVideoTracks()[0];
+    if (!next) return null;
+    next.enabled = track.enabled;
+    localStream.removeTrack(track);
+    track.stop();
+    localStream.addTrack(next);
+    return next;
+  } catch (_e) {
+    return null;
+  }
+};
+
+/** Libère micro + caméra locaux. */
+export const closeLocalMedia = (stream) => {
+  try { stream?.getTracks().forEach((t) => t.stop()); } catch (_e) { /* noop */ }
+};

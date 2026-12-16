@@ -10,11 +10,13 @@
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from 'react';
-import { AppState, Platform, Vibration } from 'react-native';
+import { AppState, Platform, Vibration, useWindowDimensions } from 'react-native';
 
 import { post } from '../services/api';
 
 import CallModal from '../components/messenger/CallModal';
+import GroupCallModal from '../components/messenger/GroupCallModal';   // ✏️ NOUVEAU
+import { useGroupCall } from '../hooks/useGroupCall';                  // ✏️ NOUVEAU
 import messengerService from '../services/messengerService';
 import notificationService from '../services/notificationService';
 import {
@@ -31,6 +33,7 @@ const MAX_BACKOFF_MS = 15000;
 
 export const MessengerProvider = ({ children }) => {
   const { token, user } = useAuth();
+  const { width: winW, height: winH } = useWindowDimensions();   // ✏️ NOUVEAU (grille d'appel de groupe)
   const [connected, setConnected] = useState(false);
   const [unreadTotal, setUnreadTotal] = useState(0);
   const [presence, setPresence] = useState({}); // userId -> { is_online, last_seen_at }
@@ -72,6 +75,12 @@ export const MessengerProvider = ({ children }) => {
     listeners.current.add(fn);
     return () => listeners.current.delete(fn);
   }, []);
+
+  // ✏️ NOUVEAU : appels de GROUPE (voir hooks/useGroupCall.js)
+  const isBusy1to1 = useCallback(() => !!callRef.current, []);
+  const group = useGroupCall({ send, isBusy: isBusy1to1 });
+  const groupRef = useRef(group);   // évite de recréer les callbacks WebSocket à chaque rendu
+  groupRef.current = group;
 
   const refreshUnread = useCallback(async () => {
     const res = await messengerService.unread();
@@ -136,7 +145,7 @@ export const MessengerProvider = ({ children }) => {
   // opts.video = true → appel vidéo
   const startCall = useCallback(async (conversationId, peerUser, opts = {}) => {
     const video = !!opts.video;
-    if (callRef.current) return { ok: false, error: 'Vous êtes déjà en communication.' };
+    if (callRef.current || groupRef.current.isGroupBusy()) return { ok: false, error: 'Vous êtes déjà en communication.' };   // ✏️ MODIFIÉ
     if (!isCallSupported()) {
       return {
         ok: false,
@@ -221,7 +230,7 @@ export const MessengerProvider = ({ children }) => {
 
   const handleCallEvent = useCallback(async (msg) => {
     if (msg.type === 'call_incoming') {
-      if (callRef.current) {
+      if (callRef.current || groupRef.current.isGroupBusy()) {   // ✏️ MODIFIÉ
         send({ type: 'call_decline', call_id: msg.call_id });
         return;
       }
@@ -349,6 +358,8 @@ export const MessengerProvider = ({ children }) => {
       if (msg.type === 'message_new') notifyNewMessage(msg);
     }
     if (msg.type.startsWith('call_')) handleCallEvent(msg);
+    // ✏️ NOUVEAU : évènements d'appel de groupe (+ refus du serveur liés à un gcall_*)
+    if (msg.type.startsWith('gcall_') || (msg.type === 'error' && String(msg.ref || '').startsWith('gcall_'))) groupRef.current.handleEvent(msg);
 
     listeners.current.forEach((fn) => {
       try { fn(msg); } catch (_e) { /* un écran en erreur ne bloque pas les autres */ }
@@ -410,6 +421,7 @@ export const MessengerProvider = ({ children }) => {
       setConnected(false);
       closePeer();
       setCallState(null);
+      groupRef.current.reset();   // ✏️ NOUVEAU
       if (!token) {
         setUnreadTotal(0);
         setPresence({});
@@ -460,7 +472,10 @@ export const MessengerProvider = ({ children }) => {
     connected, unreadTotal, presence, call, send, subscribe, refreshUnread,
     startCall, acceptCall, declineCall, toggleMute, toggleCamera, switchCamera, callStreams,
     callSupported: isCallSupported(), setActiveConversation,
-  }), [connected, unreadTotal, presence, call, send, subscribe, refreshUnread, startCall, acceptCall, declineCall, toggleMute, toggleCamera, switchCamera, callStreams, setActiveConversation]);
+    // ✏️ NOUVEAU : appels de groupe
+    groupCall: group.groupCall, groupRooms: group.rooms,
+    startGroupCall: group.startGroupCall, joinGroupCall: group.joinGroupCall, leaveGroupCall: group.leaveGroupCall,
+  }), [connected, unreadTotal, presence, call, send, subscribe, refreshUnread, startCall, acceptCall, declineCall, toggleMute, toggleCamera, switchCamera, callStreams, setActiveConversation, group.groupCall, group.rooms, group.startGroupCall, group.joinGroupCall, group.leaveGroupCall]);
 
   return (
     <MessengerContext.Provider value={value}>
@@ -474,6 +489,19 @@ export const MessengerProvider = ({ children }) => {
         onToggleCamera={toggleCamera}
         onSwitchCamera={switchCamera}
       />
+      {/* ✏️ NOUVEAU : appel vocal / vidéo de groupe */}
+      <GroupCallModal
+        call={group.groupCall}
+        streams={group.groupStreams}
+        me={user}
+        width={winW}
+        height={winH}
+        onAccept={group.acceptIncoming}
+        onDecline={group.leaveGroupCall}
+        onToggleMute={group.toggleMute}
+        onToggleCamera={group.toggleCamera}
+        onSwitchCamera={group.switchCamera}
+      />
     </MessengerContext.Provider>
   );
 };
@@ -483,6 +511,7 @@ const NOOP = {
   subscribe: () => () => {}, refreshUnread: () => {}, startCall: async () => ({ ok: false }),
   acceptCall: () => {}, declineCall: () => {}, toggleMute: () => {}, toggleCamera: () => {}, switchCamera: () => {},
   callStreams: { local: null, remote: null }, callSupported: false, setActiveConversation: () => {},
+  groupCall: null, groupRooms: {}, startGroupCall: async () => ({ ok: false }), joinGroupCall: async () => ({ ok: false }), leaveGroupCall: () => {},
 };
 
 export const useMessenger = () => useContext(MessengerContext) || NOOP;

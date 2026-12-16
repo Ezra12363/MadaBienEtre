@@ -487,6 +487,8 @@ def conversation_detail(db: Session, me: User, conv: MessengerConversation, memb
         "can_post": can_post,
         "cannot_post_reason": None if can_post else why,
         "can_call": bool(can_call),
+        # ✏️ NOUVEAU : appel vocal / vidéo de groupe (groupes de discussion uniquement)
+        "can_group_call": bool(conv.type == "group" and member is not None),
         "can_manage": perm.can_manage_group(me, conv),
         # ✏️ NOUVEAU : réglages avancés (annonces, écriture des membres) = admin seulement
         "can_configure": bool(perm.can_manage_group(me, conv) and perm.is_admin(me)),

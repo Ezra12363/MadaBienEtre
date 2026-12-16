@@ -76,7 +76,7 @@ const MessengerChatScreen = ({ navigation, route }) => {
   const { colors: themeColors, isDark } = useTheme();
   const palette = useMemo(() => getChatPalette(themeColors, isDark), [themeColors, isDark]);
   const { token, user } = useAuth();
-  const { send, subscribe, presence, startCall, connected, setActiveConversation } = useMessenger();
+  const { send, subscribe, presence, startCall, connected, setActiveConversation, startGroupCall, joinGroupCall, groupCall } = useMessenger();   // ✏️ MODIFIÉ
   const { setActiveChatBookingId } = useNotifications();
   const side = useChatSidePadding();
   const insets = useSafeAreaInsets();
@@ -84,6 +84,7 @@ const MessengerChatScreen = ({ navigation, route }) => {
   const bubbleMax = getChatBubbleMaxWidth(width);
 
   const [detail, setDetail] = useState(null);
+  const [groupRoom, setGroupRoom] = useState(null);   // ✏️ NOUVEAU : appel de groupe en cours dans cette conversation
   const [messages, setMessages] = useState([]);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -216,6 +217,13 @@ const MessengerChatScreen = ({ navigation, route }) => {
   useEffect(() => subscribe((ev) => {
     if (ev.conversation_id !== conversationId && ev.type !== 'presence') return;
     switch (ev.type) {
+      // ✏️ NOUVEAU : état de l'appel de groupe (bandeau « Appel en cours · Rejoindre »)
+      case 'gcall_room':
+        setGroupRoom(ev.active ? ev : null);
+        break;
+      case 'gcall_ended':
+        setGroupRoom(null);
+        break;
       case 'message_new':
         setMessages((l) => upsert(l, ev.message));
         if (ev.message.sender?.id !== me) markRead();
@@ -515,6 +523,26 @@ const MessengerChatScreen = ({ navigation, route }) => {
     return a;
   };
 
+  // ✏️ NOUVEAU : appel vocal / vidéo de GROUPE
+  useEffect(() => {
+    if (!conversationId || !detail?.can_group_call) { setGroupRoom(null); return; }
+    let alive = true;
+    messengerService.groupCallStatus(conversationId).then((res) => {
+      if (alive) setGroupRoom(res.success && res.data?.active ? res.data : null);
+    });
+    return () => { alive = false; };
+  }, [conversationId, detail?.can_group_call, connected]);
+
+  const callGroup = async (video = false) => {
+    const r = await startGroupCall(conversationId, { video: video === true, title: detail?.title || 'Groupe' });
+    if (!r.ok) toast(r.error);
+  };
+
+  const joinGroup = async () => {
+    const r = await joinGroupCall(conversationId, { video: !!groupRoom?.video, title: detail?.title || 'Groupe' });
+    if (!r.ok) toast(r.error);
+  };
+
   const callPeer = async (video = false) => {
     const r = await startCall(conversationId, peer, { video: video === true });
     if (!r.ok) toast(r.error);
@@ -578,8 +606,8 @@ const MessengerChatScreen = ({ navigation, route }) => {
           statusText={error ? '' : subtitle}
           statusColor={statusColor}
           bookingId={bookingId}
-          onCall={detail?.can_call ? () => callPeer(false) : undefined}
-          onVideo={detail?.can_call ? () => callPeer(true) : undefined}
+          onCall={detail?.can_call ? () => callPeer(false) : (detail?.can_group_call ? () => callGroup(false) : undefined)}
+          onVideo={detail?.can_call ? () => callPeer(true) : (detail?.can_group_call ? () => callGroup(true) : undefined)}
           onMenu={() => setMenuOpen(true)}
         />
 
@@ -588,6 +616,22 @@ const MessengerChatScreen = ({ navigation, route }) => {
             <Ionicons name="alert-circle" size={16} color={palette.danger} />
             <Text style={{ fontFamily: typography.fontFamily.regular, flex: 1, color: palette.danger, fontSize: 12 }} numberOfLines={3}>Conversation indisponible ({error}).</Text>
           </View>
+        )}
+
+        {/* ✏️ NOUVEAU : un appel de groupe est en cours → bouton Rejoindre */}
+        {isGroup && groupRoom?.active && !(groupCall && groupCall.conversationId === conversationId) && (
+          <TouchableOpacity
+            style={[styles.banner, { backgroundColor: palette.primary }]}
+            onPress={joinGroup}
+            accessibilityRole="button"
+            accessibilityLabel="Rejoindre l'appel de groupe"
+          >
+            <Ionicons name={groupRoom.video ? 'videocam' : 'call'} size={18} color="#fff" />
+            <Text style={{ fontFamily: typography.fontFamily.regular, flex: 1, color: '#fff', fontSize: 13 }} numberOfLines={1}>
+              {groupRoom.video ? 'Appel vidéo' : 'Appel vocal'} en cours · {groupRoom.count} participant{groupRoom.count > 1 ? 's' : ''}
+            </Text>
+            <Text style={{ fontFamily: typography.fontFamily.bold, color: '#fff', fontWeight: '700', fontSize: 13 }}>Rejoindre</Text>
+          </TouchableOpacity>
         )}
 
         {pin && (
